@@ -19,6 +19,8 @@
   .nav__links { display: none; }
   .nav__actions .lang-switch { display: none; }
   .nav__actions .nav__auth { display: none; }
+  .nav__actions .nav__auth--admin { display: flex; }
+  .nav__auth--admin .nav__signout { display: none; }
   .nav__burger { display: flex; }
 }
 

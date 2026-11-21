@@ -282,6 +282,15 @@ select:focus-visible,
   white-space: nowrap;
 }
 
+.nav__signout {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
 .nav__link--auth {
   padding: 8px 12px;
   border: 1px solid var(--icc-blue);

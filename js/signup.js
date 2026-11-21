@@ -1,34 +1,13 @@
-/**
- * signup.js — signup.html
- * -----------------------------------------------------------------------
- * PHASE 5 — public self-service registration.
- *
- * THE ONE THING THIS FILE MUST GET RIGHT
- *   Registering creates a NORMAL user awaiting approval. It never creates
- *   an admin, and it never grants a permission. signUpUser() in js/auth.js
- *   hard-codes role "user" / status "pending", and firestore.rules refuses
- *   any self-created profile with a different role, a different status, or
- *   a non-empty permissions map. So the guarantee doesn't rest on this
- *   file behaving — someone who rewrites this page's JavaScript in their
- *   own browser still cannot register themselves as an administrator.
- *
- * After registering, the same page switches to a status view showing where
- * the request stands: pending, approved, rejected or disabled. That's
- * deliberate — a sign-up form that succeeds and then dumps you back on the
- * homepage leaves people wondering whether it worked.
- * ------------------------------------------------------------------------
- */
-
 import {
   signUpUser,
-  signInUser,
+  getCurrentUser,
   signOutAdmin,
   onAuthStateChanged,
   getProfile,
   friendlyAuthError,
   AuthNotConfiguredError,
 } from "./auth.js";
-import { STATUS, isAdminRole } from "./permissions.js";
+import { STATUS, hasAnyPermission, landingPage } from "./permissions.js";
 import { icon } from "./icons.js";
 
 function lang() {
@@ -85,6 +64,7 @@ function showStatus(profile) {
 
   const view = STATUS_VIEW[profile.status] || STATUS_VIEW[STATUS.PENDING];
   formPanel.hidden = true;
+  document.querySelector("[data-signin-switch]").hidden = true;
   statusPanel.hidden = false;
 
   const iconMount = statusPanel.querySelector("[data-status-icon]");
@@ -99,7 +79,12 @@ function showStatus(profile) {
   // An approved administrator gets a direct route into the panel rather
   // than being told to go and find it.
   const panelLink = statusPanel.querySelector("[data-status-panel-link]");
-  panelLink.hidden = !isAdminRole(profile);
+  panelLink.hidden = !hasAnyPermission(profile);
+  if (panelLink.hidden) {
+    panelLink.removeAttribute("href");
+  } else {
+    panelLink.href = `admin/${landingPage(profile)}`;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -113,11 +98,36 @@ function validate(form) {
   const confirm = form.confirmPassword.value;
 
   if (!name) return T("signup_error_name");
-  if (!email) return T("signup_error_email");
+  if (!email || form.email.validity.typeMismatch) return T("signup_error_email");
   if (password.length < MIN_PASSWORD_LENGTH) return T("signup_error_password_short");
   if (password !== confirm) return T("signup_error_password_match");
   if (!form.terms.checked) return T("signup_error_terms");
   return null;
+}
+
+let submitting = false;
+let displayedProfile = null;
+
+function resetStatus() {
+  displayedProfile = null;
+  document.querySelector("[data-status-panel]").hidden = true;
+  document.querySelector("[data-signup-panel]").hidden = false;
+  document.querySelector("[data-signin-switch]").hidden = false;
+}
+
+async function refreshStatus(user) {
+  if (displayedProfile?.uid !== user.uid) resetStatus();
+  const profile = await getProfile(user);
+  if (getCurrentUser()?.uid !== user.uid) return;
+  displayedProfile = profile;
+  if (profile) {
+    clearError();
+    showStatus(profile);
+  } else {
+    resetStatus();
+    const usesPassword = user.providerData.some((provider) => provider.providerId === "password");
+    showError(T(usesPassword ? "signup_resume_registration" : "signup_error_no_profile"));
+  }
 }
 
 function initForm() {
@@ -126,6 +136,7 @@ function initForm() {
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (submitting) return;
     clearError();
 
     const problem = validate(form);
@@ -135,91 +146,56 @@ function initForm() {
     }
 
     const submitBtn = form.querySelector("[data-signup-submit]");
+    submitting = true;
     submitBtn.disabled = true;
     try {
-      await signUpUser({
+      const user = await signUpUser({
         email: form.email.value.trim(),
         password: form.password.value,
         displayName: form.displayName.value.trim(),
       });
-      // The profile was just written as pending; show that immediately
-      // rather than re-reading it back over the network.
-      showStatus({ email: form.email.value.trim(), status: STATUS.PENDING, role: "user" });
+      await refreshStatus(user);
+      form.reset();
     } catch (err) {
       handleAuthError(err);
     } finally {
+      submitting = false;
       submitBtn.disabled = false;
     }
   });
 }
 
-/* ------------------------------------------------------------------ */
-/* Sign-in (for people who already registered)                          */
-/* ------------------------------------------------------------------ */
-
-function initSignIn() {
-  const trigger = document.querySelector("[data-signin-toggle]");
-  const signinPanel = document.querySelector("[data-signin-panel]");
-  const signupPanel = document.querySelector("[data-signup-panel]");
-  if (!trigger || !signinPanel) return;
-
-  trigger.addEventListener("click", () => {
-    clearError();
-    const showingSignIn = !signinPanel.hidden;
-    signinPanel.hidden = showingSignIn;
-    signupPanel.hidden = !showingSignIn;
-    trigger.textContent = showingSignIn ? T("signup_have_account") : T("signup_no_account");
-  });
-
-  const form = document.querySelector("[data-signin-form]");
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    clearError();
-    const btn = form.querySelector("[data-signin-submit]");
+function initSignOut() {
+  const btn = document.querySelector("[data-status-signout]");
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
     btn.disabled = true;
     try {
-      const user = await signInUser(form.email.value.trim(), form.password.value);
-      const profile = await getProfile(user);
-      if (profile) {
-        signinPanel.hidden = true;
-        showStatus(profile);
-      } else {
-        // Signed in, but no profile document — an account created before
-        // Phase 5, or one whose profile was deleted. Sign back out rather
-        // than leaving them in an undefined state.
-        await signOutAdmin().catch(() => {});
-        showError(T("signup_error_no_profile"));
-      }
-    } catch (err) {
-      handleAuthError(err);
+      await signOutAdmin();
+    } catch (error) {
+      console.error("[ICC] Sign out failed:", error);
+      showError(T("auth_signout_failed"));
     } finally {
       btn.disabled = false;
     }
   });
 }
 
-/* ------------------------------------------------------------------ */
-/* Boot                                                                */
-/* ------------------------------------------------------------------ */
-
-function initSignOut() {
-  const btn = document.querySelector("[data-status-signout]");
-  if (!btn) return;
-  btn.addEventListener("click", async () => {
-    await signOutAdmin().catch(() => {});
-    window.location.reload();
-  });
-}
-
 document.addEventListener("DOMContentLoaded", () => {
   initForm();
-  initSignIn();
   initSignOut();
 
-  // Already signed in? Skip the form and show where their account stands.
-  onAuthStateChanged(async (user) => {
-    if (!user) return;
-    const profile = await getProfile(user);
-    if (profile) showStatus(profile);
+  onAuthStateChanged((user) => {
+    if (submitting) return;
+    if (user) {
+      refreshStatus(user).catch(handleAuthError);
+    } else {
+      resetStatus();
+      clearError();
+    }
+  });
+
+  document.addEventListener("icc:languagechange", () => {
+    if (displayedProfile) showStatus(displayedProfile);
   });
 });

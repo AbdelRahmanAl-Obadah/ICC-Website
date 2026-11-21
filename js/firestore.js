@@ -29,6 +29,8 @@ import {
   collection,
   doc,
   getDoc,
+  getDocFromServer,
+  runTransaction,
   getDocs,
   addDoc,
   setDoc,
@@ -813,7 +815,7 @@ export async function setSettings(settingId, settingData) {
 export async function getAdminDoc(uid) {
   const dbRef = requireDb("getAdminDoc");
   if (!uid) return null;
-  const snap = await getDoc(doc(dbRef, "admins", uid));
+  const snap = await getDocFromServer(doc(dbRef, "admins", uid));
   return snap.exists() ? { id: snap.id, ...snap.data() } : null;
 }
 
@@ -893,7 +895,7 @@ export async function getDashboardCounts(allowed = null) {
 export async function getUserProfile(uid) {
   const dbRef = requireDb("getUserProfile");
   if (!uid) return null;
-  const snap = await getDoc(doc(dbRef, "users", uid));
+  const snap = await getDocFromServer(doc(dbRef, "users", uid));
   return snap.exists() ? { id: snap.id, ...snap.data() } : null;
 }
 
@@ -907,14 +909,20 @@ export async function getUserProfile(uid) {
  */
 export async function createPendingUserProfile(uid, { email, displayName }) {
   const dbRef = requireDb("createPendingUserProfile");
-  await setDoc(doc(dbRef, "users", uid), {
-    email: (email || "").toLowerCase(),
-    displayName: displayName || "",
-    role: "user",
-    status: "pending",
-    permissions: {},
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
+  const ref = doc(dbRef, "users", uid);
+  await runTransaction(dbRef, async (transaction) => {
+    if ((await transaction.get(ref)).exists()) return;
+    const legacy = await transaction.get(doc(dbRef, "admins", uid));
+    if (legacy.data()?.role === "admin" && legacy.data()?.active === true) return;
+    transaction.set(ref, {
+      email: (email || "").toLowerCase(),
+      displayName: displayName || "",
+      role: "user",
+      status: "pending",
+      permissions: {},
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
   });
 }
 

@@ -131,25 +131,8 @@
         </form>
       </div>
 
-      <!-- ========================= SIGN IN ========================= -->
-      <div class="auth-card" data-signin-panel hidden>
-        <form data-signin-form class="admin-form" novalidate>
-          <div class="form-field">
-            <label for="siEmail" data-i18n="admin_field_email">Email</label>
-            <input type="email" id="siEmail" name="email" autocomplete="username" required>
-          </div>
-          <div class="form-field">
-            <label for="siPassword" data-i18n="admin_field_password">Password</label>
-            <input type="password" id="siPassword" name="password" autocomplete="current-password" required>
-          </div>
-          <button type="submit" class="btn btn--primary btn--block" data-signin-submit>
-            <span data-i18n="admin_sign_in">Sign in</span>
-          </button>
-        </form>
-      </div>
-
-      <div class="auth-switch">
-        <button type="button" class="btn btn--ghost" data-signin-toggle data-i18n="signup_have_account">Already have an account? Sign in</button>
+      <div class="auth-switch" data-signin-switch>
+        <a class="btn btn--ghost" href="admin/login.html?site=1" data-i18n="signup_have_account">Already have an account? Sign in</a>
       </div>
 
       <!-- ====================== ACCOUNT STATUS ====================== -->
@@ -159,7 +142,7 @@
         <p data-status-body></p>
         <p class="auth-status__email" data-status-email></p>
         <div class="auth-status__actions">
-          <a class="btn btn--primary" href="admin/index.html" data-status-panel-link hidden data-i18n="signup_go_to_panel">Go to the Admin Panel</a>
+          <a class="btn btn--primary" data-status-panel-link hidden data-i18n="signup_go_to_panel">Go to the Admin Panel</a>
           <a class="btn btn--outline" href="index.html" data-i18n="signup_back_home">Back to the site</a>
           <button type="button" class="btn btn--ghost" data-status-signout data-i18n="admin_sign_out">Sign out</button>
         </div>

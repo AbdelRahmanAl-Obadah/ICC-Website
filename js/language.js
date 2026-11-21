@@ -397,6 +397,10 @@ const translations = {
     // ============================================================
 
     nav_signin: "Sign in",
+    nav_account: "My account",
+    nav_admin_panel: "Admin Panel",
+    auth_signout_failed: "Could not sign out. Please try again.",
+    signup_resume_registration: "Your account setup is incomplete. Fill out the form below using the same email and password to finish.",
     nav_signup: "Sign up",
 
     // Roles & status
@@ -689,13 +693,13 @@ const translations = {
     signup_go_to_panel: "Go to the Admin Panel",
     signup_back_home: "Back to the site",
     signup_error_name: "Please enter your full name.",
-    signup_error_email: "Please enter your email address.",
+    signup_error_email: "Please enter a valid email address.",
     signup_error_password_short: "Password must be at least 8 characters.",
     signup_error_password_match: "The two passwords don't match.",
     signup_error_terms: "Please confirm you understand the approval process.",
     signup_error_no_profile: "This account has no profile on the platform. Please contact an administrator.",
     signup_status_pending_title: "Your account is awaiting approval",
-    signup_status_pending_body: "An administrator will review your request. You'll be able to sign in once your account is activated.",
+    signup_status_pending_body: "An administrator will review your request. You can sign in anytime to check its status.",
     signup_status_active_title: "Your account is active",
     signup_status_active_body: "You're all set. You can browse the platform normally.",
     signup_status_rejected_title: "Your request wasn't approved",
@@ -1743,6 +1747,10 @@ const translations = {
     // ============================================================
 
     nav_signin: "تسجيل الدخول",
+    nav_account: "حسابي",
+    nav_admin_panel: "لوحة الإدارة",
+    auth_signout_failed: "تعذّر تسجيل الخروج. الرجاء المحاولة مرة أخرى.",
+    signup_resume_registration: "لم يكتمل إعداد حسابك. املأ النموذج أدناه باستخدام البريد الإلكتروني وكلمة المرور نفسيهما لإكمال التسجيل.",
     nav_signup: "إنشاء حساب",
 
     role_superadmin: "مشرف عام",
@@ -2010,13 +2018,13 @@ const translations = {
     signup_go_to_panel: "الذهاب إلى لوحة التحكم",
     signup_back_home: "العودة إلى الموقع",
     signup_error_name: "الرجاء إدخال اسمك الكامل.",
-    signup_error_email: "الرجاء إدخال بريدك الإلكتروني.",
+    signup_error_email: "الرجاء إدخال بريد إلكتروني صالح.",
     signup_error_password_short: "يجب أن تكون كلمة المرور 8 أحرف على الأقل.",
     signup_error_password_match: "كلمتا المرور غير متطابقتين.",
     signup_error_terms: "الرجاء تأكيد فهمك لآلية الموافقة.",
     signup_error_no_profile: "لا يوجد ملف لهذا الحساب على المنصة. الرجاء التواصل مع أحد المشرفين.",
     signup_status_pending_title: "حسابك بانتظار الموافقة",
-    signup_status_pending_body: "سيقوم أحد المشرفين بمراجعة طلبك. ستتمكن من تسجيل الدخول بمجرد تفعيل حسابك.",
+    signup_status_pending_body: "سيراجع أحد المشرفين طلبك. يمكنك تسجيل الدخول في أي وقت لمتابعة حالته.",
     signup_status_active_title: "حسابك نشط",
     signup_status_active_body: "كل شيء جاهز. يمكنك تصفّح المنصة بشكل طبيعي.",
     signup_status_rejected_title: "لم تتم الموافقة على طلبك",

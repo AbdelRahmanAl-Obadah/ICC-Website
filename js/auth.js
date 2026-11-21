@@ -5,23 +5,14 @@
  *
  * Wraps Firebase Authentication for the Admin Panel:
  *   - Email/password sign-in
- *   - Google Sign-In (popup, with a redirect fallback for blocked popups)
+ *   - Google Sign-In (popup)
  *   - Password reset email
  *   - Sign out
  *   - onAuthStateChanged subscription
  *   - Admin authorization via the Firestore admins/{uid} allowlist
  *
- * IMPORTANT — authentication is NOT authorization.
- * Signing in (including with Google) proves only "you are a Firebase user".
- * It never, by itself, grants admin access. A user is an admin only when a
- * document exists at admins/{uid} with role == "admin" AND active == true.
- * That document can only be created from the Firebase Console / Admin SDK
- * (see firestore.rules — admins/{uid} is not client-writable by anyone),
- * so there is no in-app path to self-promotion.
- *
- * The Firestore security rules are the real authorization boundary. The
- * checks here exist so the UI can redirect/sign out unauthorized users
- * cleanly instead of showing them a panel full of permission errors.
+ * Administrative access is resolved from the user profile or legacy
+ * allowlist. Firestore rules enforce access independently of the UI.
  * ------------------------------------------------------------------------
  */
 
@@ -93,13 +84,7 @@ export async function signInAdmin(email, password) {
   return cred.user;
 }
 
-/**
- * Sign in with Google.
- *
- * NOTE: a successful Google sign-in does NOT make anyone an admin. The
- * caller checks admins/{uid} afterwards and signs the user straight back
- * out if they aren't allowlisted.
- */
+/** Sign in with Google using the account picker. */
 export async function signInWithGoogle() {
   const a = requireAuth("signInWithGoogle");
   await setPersistence(a, browserLocalPersistence);
@@ -159,16 +144,29 @@ export function onAuthStateChanged(callback) {
 export async function signUpUser({ email, password, displayName }) {
   const a = requireAuth("signUpUser");
   await setPersistence(a, browserLocalPersistence);
-  const cred = await createUserWithEmailAndPassword(a, email, password);
-  if (displayName) {
+  let user;
+  try {
+    ({ user } = await createUserWithEmailAndPassword(a, email, password));
+  } catch (error) {
+    if (error.code !== "auth/email-already-in-use") throw error;
+    // An interrupted registration can leave credentials without a profile.
+    // Verify the password before attempting to complete that registration.
     try {
-      await updateProfile(cred.user, { displayName });
-    } catch (err) {
-      /* cosmetic only — the profile document is the source of truth */
+      user = await signInUser(email, password);
+    } catch (signInError) {
+      if (["auth/invalid-credential", "auth/wrong-password", "auth/user-not-found"].includes(signInError.code)) {
+        throw error;
+      }
+      throw signInError;
     }
+    if (await getProfile(user)) return user;
   }
-  await createPendingUserProfile(cred.user.uid, { email, displayName });
-  return cred.user;
+
+  await createPendingUserProfile(user.uid, { email: user.email, displayName });
+  if (displayName && !user.displayName) {
+    await updateProfile(user, { displayName }).catch(() => {});
+  }
+  return user;
 }
 
 /** Plain sign-in for non-admin site users (same credentials, no gate). */
@@ -191,59 +189,50 @@ export async function signInUser(email, password) {
  *      The security rules contain the exact same bridge.
  *   3. null — not a recognized account.
  *
- * Any read failure resolves to null. Failing closed is the only safe
- * default for an authorization lookup.
+ * Lookup failures propagate so callers can distinguish them from missing profiles.
  */
 export async function getProfile(user) {
   const u = user || getCurrentUser();
   if (!u) return null;
 
-  try {
-    const profile = await getUserProfile(u.uid);
-    if (profile) {
-      return {
-        ...profile,
-        uid: u.uid,
-        email: profile.email || u.email || "",
-        displayName: profile.displayName || u.displayName || "",
-        permissions: profile.permissions || {},
-        // Phase 6: the matrix and ownership are normalized once, here, so
-        // every consumer sees the same shape regardless of whether the
-        // stored document uses the Phase 5 boolean form or the Phase 6
-        // per-action form.
-        permissionMatrix: normalizePermissions(profile.permissions || {}),
-        ownership: normalizeOwnership(profile.ownership),
-        legacy: false,
-      };
-    }
-  } catch (err) {
-    console.warn("[ICC] users/{uid} lookup failed.", err);
+  const profile = await getUserProfile(u.uid);
+  if (profile) {
+    return {
+      ...profile,
+      uid: u.uid,
+      email: profile.email || u.email || "",
+      displayName: profile.displayName || u.displayName || "",
+      permissions: profile.permissions || {},
+      // Phase 6: the matrix and ownership are normalized once, here, so
+      // every consumer sees the same shape regardless of whether the
+      // stored document uses the Phase 5 boolean form or the Phase 6
+      // per-action form.
+      permissionMatrix: normalizePermissions(profile.permissions || {}),
+      ownership: normalizeOwnership(profile.ownership),
+      legacy: false,
+    };
   }
 
   // --- Legacy bridge -----------------------------------------------------
-  try {
-    const legacy = await getAdminDoc(u.uid);
-    if (legacy && legacy.role === "admin" && legacy.active === true) {
-      // A legacy allowlist admin had unrestricted access, so the bridge
-      // grants every section in the full (all-actions) form.
-      const permissions = {};
-      PERMISSION_KEYS.forEach((k) => {
-        permissions[k] = true;
-      });
-      return {
-        uid: u.uid,
-        email: legacy.email || u.email || "",
-        displayName: legacy.displayName || u.displayName || "Admin",
-        role: ROLES.ADMIN,
-        status: STATUS.ACTIVE,
-        permissions,
-        permissionMatrix: normalizePermissions(permissions),
-        ownership: normalizeOwnership(null),
-        legacy: true,
-      };
-    }
-  } catch (err) {
-    console.warn("[ICC] Legacy admins/{uid} lookup failed.", err);
+  const legacy = await getAdminDoc(u.uid);
+  if (legacy && legacy.role === "admin" && legacy.active === true) {
+    // A legacy allowlist admin had unrestricted access, so the bridge
+    // grants every section in the full (all-actions) form.
+    const permissions = {};
+    PERMISSION_KEYS.forEach((k) => {
+      permissions[k] = true;
+    });
+    return {
+      uid: u.uid,
+      email: legacy.email || u.email || "",
+      displayName: legacy.displayName || u.displayName || "Admin",
+      role: ROLES.ADMIN,
+      status: STATUS.ACTIVE,
+      permissions,
+      permissionMatrix: normalizePermissions(permissions),
+      ownership: normalizeOwnership(null),
+      legacy: true,
+    };
   }
 
   return null;
@@ -286,6 +275,14 @@ export async function recordLogin(profile) {
    ========================================================================== */
 
 const AUTH_ERROR_MESSAGES = {
+  "permission-denied": {
+    en: "Could not access your account profile. Please contact the site administrator.",
+    ar: "تعذّر الوصول إلى ملف حسابك. الرجاء التواصل مع إدارة الموقع.",
+  },
+  unavailable: {
+    en: "The account service is temporarily unavailable. Please try again.",
+    ar: "خدمة الحسابات غير متاحة مؤقتًا. الرجاء المحاولة مرة أخرى.",
+  },
   "auth/invalid-email": {
     en: "That email address doesn't look valid.",
     ar: "البريد الإلكتروني غير صالح.",
@@ -360,8 +357,8 @@ export function friendlyAuthError(err) {
   const code = err && err.code ? err.code : "";
   return (
     AUTH_ERROR_MESSAGES[code] || {
-      en: "Sign-in failed. Please try again.",
-      ar: "فشل تسجيل الدخول. الرجاء المحاولة مرة أخرى.",
+      en: "Could not complete the request. Please try again.",
+      ar: "تعذّر إكمال الطلب. الرجاء المحاولة مرة أخرى.",
     }
   );
 }

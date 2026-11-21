@@ -18,7 +18,7 @@
  */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
@@ -34,9 +34,11 @@ const isPlaceholderConfig = Object.values(firebaseConfig).some((value) =>
 
 if (!isPlaceholderConfig) {
   app = initializeApp(firebaseConfig);
-  analytics = getAnalytics(app);
   db = getFirestore(app);
   auth = getAuth(app);
+  isSupported().then((supported) => {
+    if (supported) analytics = getAnalytics(app);
+  }).catch((error) => console.warn("[ICC] Analytics unavailable:", error));
 } else {
   // Expected in PHASE 1 — no real project is connected yet.
   console.info(

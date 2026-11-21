@@ -11,7 +11,7 @@
  *   1. Shows a full-screen gate while Firebase reports auth state.
  *   2. No user signed in                    -> /admin/login.html
  *   3. Signed in but no profile / not an
- *      admin / status not "active"          -> sign out, back to login
+ *      admin / status not "active"          -> public account page
  *   4. Admin, but lacks THIS page's
  *      permission                           -> 403 screen, stay signed in,
  *                                              offer the sections they can
@@ -30,7 +30,7 @@
  * ------------------------------------------------------------------------
  */
 
-import { onAuthStateChanged, getProfile, signOutAdmin, recordLogin } from "../auth.js";
+import { onAuthStateChanged, getCurrentUser, getProfile, signOutAdmin, recordLogin } from "../auth.js";
 import {
   hasPermission,
   hasAnyPermission,
@@ -38,7 +38,6 @@ import {
   isSuperAdmin,
   allowedPermissions,
   landingPage,
-  STATUS,
 } from "../permissions.js";
 import { renderAdminNav, wireAdminNavLanguage } from "./admin-nav.js";
 import { setAuditActor } from "./audit-log.js";
@@ -79,9 +78,8 @@ function hideGate() {
   if (shell) shell.style.visibility = "visible";
 }
 
-function goToLogin(reason) {
-  const suffix = reason ? `?reason=${encodeURIComponent(reason)}` : "";
-  window.location.replace(`${LOGIN_PATH}${suffix}`);
+function goToLogin() {
+  window.location.replace(LOGIN_PATH);
 }
 
 function showAccessError(error) {
@@ -164,8 +162,8 @@ function populateUserChrome(user, profile) {
         await signOutAdmin();
       } catch (err) {
         console.error("[ICC Admin] Sign out failed:", err);
+        window.alert(T("auth_signout_failed"));
       }
-      goToLogin();
     });
   }
 }
@@ -195,12 +193,21 @@ export function protectAdminPage(permissionKey, onReady) {
 
   showGate();
   let settled = false;
+  let initialUser;
   const accessTimeout = setTimeout(() => {
     if (!settled) showAccessError(new Error("Firebase Auth initialization timed out"));
   }, 10000);
 
   onAuthStateChanged(async (user) => {
-    if (settled) return;
+    if (settled) {
+      if (user !== initialUser) {
+        showGate();
+        if (user) window.location.reload();
+        else goToLogin();
+      }
+      return;
+    }
+    initialUser = user;
     settled = true;
     clearTimeout(accessTimeout);
     if (!user) {
@@ -216,33 +223,9 @@ export function protectAdminPage(permissionKey, onReady) {
       return;
     }
 
-    // Not a recognized account at all.
-    if (!profile) {
-      console.warn("[ICC Admin] Signed-in user has no profile. Signing out.");
-      await signOutAdmin().catch(() => {});
-      goToLogin("not-admin");
-      return;
-    }
-
-    // A pending or rejected registration is a normal site user, not staff.
-    if (!isAdminRole(profile)) {
-      await signOutAdmin().catch(() => {});
-      const reason =
-        profile.status === STATUS.PENDING
-          ? "pending"
-          : profile.status === STATUS.DISABLED
-          ? "disabled"
-          : profile.status === STATUS.REJECTED
-          ? "rejected"
-          : "not-admin";
-      goToLogin(reason);
-      return;
-    }
-
-    // An admin with every permission revoked has nothing to manage.
-    if (!hasAnyPermission(profile)) {
-      await signOutAdmin().catch(() => {});
-      goToLogin("no-permissions");
+    if (getCurrentUser() !== user) return;
+    if (!isAdminRole(profile) || !hasAnyPermission(profile)) {
+      window.location.replace("../signup.html");
       return;
     }
 
@@ -264,21 +247,6 @@ export function protectAdminPage(permissionKey, onReady) {
       await onReady(user, profile);
     } catch (err) {
       console.error("[ICC Admin] onReady callback failed:", err);
-    }
-  });
-}
-
-/**
- * login.html only: if the visitor is already a signed-in, authorized
- * admin, skip the login form and go straight to the dashboard. Everyone
- * else is left on the form with the relevant message.
- */
-export function redirectIfAlreadyAdmin() {
-  onAuthStateChanged(async (user) => {
-    if (!user) return;
-    const profile = await getProfile(user);
-    if (profile && isAdminRole(profile) && hasAnyPermission(profile)) {
-      window.location.replace(landingPage(profile));
     }
   });
 }

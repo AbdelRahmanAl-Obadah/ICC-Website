@@ -28,6 +28,8 @@
  * ------------------------------------------------------------------------ */
 
 import { loadCms, getNavigation, getHomepageSections, localize, currentLang } from "./cms.js";
+import { getCurrentUser, getProfile, onAuthStateChanged, signOutAdmin } from "./auth.js";
+import { hasAnyPermission, landingPage } from "./permissions.js";
 import { safeUrl, getSectionType } from "./cms-schema.js";
 
 /* ==========================================================================
@@ -148,52 +150,107 @@ function renderFooterNav(language) {
   });
 }
 
+let account = null;
+let accountProfile = null;
+
 function renderAuthLinks(language) {
-  const labels = [
-    { href: "admin/login.html", key: "nav_signin", fallback: "Sign in" },
-    { href: "signup.html", key: "nav_signup", fallback: "Sign up" },
-  ];
-  const t = (key, fallback) =>
-    (window.ICC_I18N && window.ICC_I18N.t(key, language)) || fallback;
-  const makeLink = ({ href, key, fallback }, className) => {
-    const link = el("a", className, t(key, fallback));
-    link.href = href;
-    link.setAttribute("data-i18n", key);
-    link.setAttribute("data-auth-link", href);
-    return link;
+  const panel = hasAnyPermission(accountProfile);
+  const items = account
+    ? [
+        panel
+          ? { href: `admin/${landingPage(accountProfile)}`, key: "nav_admin_panel" }
+          : { href: "signup.html", key: "nav_account" },
+        { key: "admin_sign_out" },
+      ]
+    : [
+        { href: "admin/login.html?site=1", key: "nav_signin" },
+        { href: "signup.html", key: "nav_signup" },
+      ];
+
+  const makeControl = ({ href, key }, className) => {
+    const control = el(href ? "a" : "button", className, window.ICC_I18N.t(key, language));
+    control.dataset.i18n = key;
+    control.dataset.authControl = "";
+    if (href) {
+      control.href = href;
+    } else {
+      control.type = "button";
+      control.classList.add("nav__signout");
+      control.addEventListener("click", async () => {
+        control.disabled = true;
+        try {
+          await signOutAdmin();
+        } catch (error) {
+          console.error("[ICC] Sign out failed:", error);
+          window.alert(window.ICC_I18N.t("auth_signout_failed", currentLang()));
+        } finally {
+          control.disabled = false;
+        }
+      });
+    }
+    return control;
   };
 
   const actions = document.querySelector(".nav__actions");
-  if (actions && !actions.querySelector(".nav__auth")) {
-    const auth = el("div", "nav__auth");
-    labels.forEach((item, index) => {
-      auth.appendChild(makeLink(item, index === 1 ? "nav__link nav__link--auth" : "nav__link"));
-    });
-    const burger = actions.querySelector("[data-nav-burger]");
-    actions.insertBefore(auth, burger);
+  if (actions) {
+    let mount = actions.querySelector(".nav__auth");
+    if (!mount) {
+      mount = el("div", "nav__auth");
+      actions.insertBefore(mount, actions.querySelector("[data-nav-burger]"));
+    }
+    mount.classList.toggle("nav__auth--admin", panel);
+    mount.replaceChildren(...items.map((item) => {
+      const outlined = item.key === "nav_admin_panel" || item.key === "nav_signup";
+      return makeControl(item, outlined ? "nav__link nav__link--auth" : "nav__link");
+    }));
   }
 
   const mobileFoot = document.querySelector(".nav__mobile-foot");
-  if (mobileFoot && !mobileFoot.querySelector(".nav__mobile-auth")) {
-    const auth = el("div", "nav__mobile-auth");
-    labels.forEach((item) => auth.appendChild(makeLink(item, "nav__auth-link")));
-    mobileFoot.appendChild(auth);
+  if (mobileFoot) {
+    let mount = mobileFoot.querySelector(".nav__mobile-auth");
+    if (!mount) {
+      mount = el("div", "nav__mobile-auth");
+      mobileFoot.appendChild(mount);
+    }
+    mount.replaceChildren(...items.map((item) => makeControl(item, "nav__auth-link")));
   }
 
   document.querySelectorAll("[data-cms-footer-nav]").forEach((container) => {
-    container.querySelectorAll("[data-auth-link]").forEach((link) => link.closest("li")?.remove());
-    container.querySelectorAll("a[href]").forEach((link) => {
-      const path = new URL(link.href, window.location.href).pathname;
-      if (path.endsWith("/signup.html") || path.endsWith("/admin/login.html")) {
+    container.querySelectorAll("[data-auth-control], a[href]").forEach((link) => {
+      const path = link.href ? new URL(link.href).pathname : "";
+      if (link.hasAttribute("data-auth-control") || path.endsWith("/signup.html") || path.endsWith("/admin/login.html")) {
         link.closest("li")?.remove();
       }
     });
-
-    labels.forEach((item) => {
+    items.forEach((item) => {
       const row = el("li");
-      row.appendChild(makeLink(item, ""));
+      row.appendChild(makeControl(item, ""));
       container.appendChild(row);
     });
+  });
+}
+
+function watchAccount() {
+  let request = 0;
+  async function update(user) {
+    const currentRequest = ++request;
+    account = user;
+    accountProfile = null;
+    renderAuthLinks(currentLang());
+    if (!user) return;
+    try {
+      const profile = await getProfile(user);
+      if (currentRequest !== request) return;
+      accountProfile = profile;
+      renderAuthLinks(currentLang());
+    } catch (error) {
+      console.error("[ICC] Could not check account access:", error);
+    }
+  }
+
+  onAuthStateChanged(update);
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) update(getCurrentUser());
   });
 }
 
@@ -335,6 +392,7 @@ function renderAll() {
 }
 
 async function init() {
+  watchAccount();
   // Shares the single CMS read with appearance.js and site-content.js.
   await loadCms();
   renderAll();
