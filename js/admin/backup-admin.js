@@ -1,3 +1,4 @@
+import { courseDefinition } from "../course-catalog.js?v=shared-courses-2";
 /**
  * backup-admin.js — admin/backup.html
  * -----------------------------------------------------------------------
@@ -37,7 +38,7 @@ import {
   getBackupManifests,
   mergeCollection,
   fetchCollectionIds,
-} from "../firestore.js";
+} from "../firestore.js?v=shared-courses-3";
 
 const UI = () => window.ICC_ADMIN_UI;
 function lang() {
@@ -55,6 +56,8 @@ const T = (key) => window.ICC_I18N.t(key, lang());
 const COLLECTIONS = [
   { name: "majors", labelKey: "perm_majors", restorable: true, default: true },
   { name: "semesters", labelKey: "perm_semesters", restorable: true, default: true },
+  { name: "courseDescriptions", labelKey: "course_shared_description", restorable: true, default: true },
+  { name: "courseCatalog", labelKey: "backup_course_catalog", restorable: true, default: true },
   { name: "subjects", labelKey: "perm_subjects", restorable: true, default: true },
   { name: "requirements", labelKey: "perm_requirements", restorable: true, default: true },
   { name: "prerequisites", labelKey: "perm_prerequisites", restorable: true, default: true },
@@ -105,6 +108,11 @@ function selectedCollections() {
 
 async function buildExportArchive() {
   const names = selectedCollections();
+  if (names.includes("subjects")) {
+    for (const dependency of ["courseCatalog", "courseDescriptions"]) {
+      if (!names.includes(dependency)) names.push(dependency);
+    }
+  }
   if (!names.length) {
     UI().errorToast(T("backup_pick_one"));
     return null;
@@ -455,6 +463,17 @@ function findArchiveDuplicates(archive) {
   return dupes;
 }
 
+// Definitions must exist before a backup restores placements that refer to them.
+function archiveEntries(data) {
+  const { courseCatalog, ...rest } = data || {};
+  const ids = new Set((courseCatalog || []).map((record) => record.id));
+  const invalid = (rest.subjects || []).find((subject) =>
+    subject.courseId && !ids.has(subject.courseId) && !courseDefinition(subject)
+  );
+  if (invalid) throw Object.assign(new Error(T("backup_missing_course_catalog")), { code: "missing-course-catalog" });
+  return courseCatalog ? [["courseCatalog", courseCatalog], ...Object.entries(rest)] : Object.entries(rest);
+}
+
 async function runImport() {
   if (!pendingImport || !pendingImportScan) return;
   if (!can(me, "backup", ACTIONS.CREATE)) {
@@ -466,7 +485,7 @@ async function runImport() {
   btn.disabled = true;
   const summary = {};
   try {
-    for (const [name, records] of Object.entries(pendingImport.data || {})) {
+    for (const [name, records] of archiveEntries(pendingImport.data)) {
       const def = COLLECTIONS.find((c) => c.name === name);
       if (!def || !def.restorable) continue;
       // mergeCollection uses setDoc(..., { merge: true }) — adds new ids,
@@ -493,7 +512,7 @@ async function runImport() {
     document.querySelector("[data-import-preview]").hidden = true;
   } catch (err) {
     console.error("[ICC Admin] Import failed:", err);
-    UI().errorToast(T("import_failed"));
+    UI().errorToast(err.code === "missing-course-catalog" ? err.message : T("import_failed"));
   } finally {
     btn.disabled = false;
   }
@@ -595,11 +614,12 @@ async function runRestore() {
     btn.disabled = true;
     const summary = {};
     try {
-      for (const [name, records] of Object.entries(pendingArchive.data)) {
+      for (const [name, records] of archiveEntries(pendingArchive.data)) {
         const def = COLLECTIONS.find((c) => c.name === name);
         if (!def || !def.restorable) continue;
         // restoreCollection is the destructive replace path.
-        await restoreCollection(name, records);
+        if (name === "courseCatalog" || name === "courseDescriptions") await mergeCollection(name, records);
+        else await restoreCollection(name, records);
         summary[name] = records.length;
       }
       const total = Object.values(summary).reduce((n, v) => n + v, 0);
@@ -616,7 +636,7 @@ async function runRestore() {
       UI().successToast(T("backup_restored").replace("{n}", total));
     } catch (err) {
       console.error("[ICC Admin] Restore failed:", err);
-      UI().errorToast(T("backup_restore_failed"));
+      UI().errorToast(err.code === "missing-course-catalog" ? err.message : T("backup_restore_failed"));
     } finally {
       btn.disabled = false;
     }

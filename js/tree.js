@@ -22,7 +22,7 @@
  * ------------------------------------------------------------------------
  */
 
-import { getActiveTreeNodes } from "./firestore.js";
+import { getActiveTreeNodes } from "./public-data.js?v=read-budget-1";
 
 function lang() {
   return (window.ICC_I18N && window.ICC_I18N.getStoredLang()) || "en";

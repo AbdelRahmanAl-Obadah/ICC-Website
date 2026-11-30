@@ -44,7 +44,10 @@
     align-items: flex-start;
     gap: 8px;
   }
-  .resource-grid { grid-template-columns: 1fr; }
+  .resource-grid { grid-template-columns: minmax(0, 1fr); }
+  .requirement-list { padding-inline: 16px; }
+  .requirement-row { flex-wrap: wrap; gap: 6px 16px; }
+  .requirement-row__name { flex-basis: 100%; }
   .subject-detail-hero h1 { font-size: var(--step-3); }
 
   .card-grid { grid-template-columns: 1fr; }

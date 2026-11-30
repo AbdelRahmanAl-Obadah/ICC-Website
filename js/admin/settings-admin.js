@@ -30,6 +30,7 @@
  * and the admin is told exactly that.
  * ------------------------------------------------------------------------ */
 
+import { hasPermission } from "../permissions.js";
 import { protectAdminPage } from "./admin-guard.js";
 import { createCmsController, escapeHTML } from "./cms-admin.js";
 import { CMS_DOCS, SETTINGS_GROUPS, normalizeSettings, isSafeUrl } from "../cms-schema.js";
@@ -236,6 +237,7 @@ function wire() {
 
 document.addEventListener("DOMContentLoaded", () => {
   protectAdminPage("settings", async (_user, profile) => {
+    document.querySelector("[data-shared-course-settings]").hidden = !hasPermission(profile, "subjects");
     buildForm();
     wire();
 

@@ -10,7 +10,7 @@
 <meta property="og:title" content="Campus Map — ICC | JUST">
 <meta property="og:description" content="Interactive map of Jordan University of Science and Technology — find medical, engineering and central campus buildings, parking and facilities.">
 <meta property="og:url" content="https://icc-admins.web.app/campus-map.html">
-<link rel="icon" type="image/png" href="assets/images/icc-logo-icon.png">
+<link rel="icon" type="image/png" href="assets/images/icc-logo-icon.png?v=icc-2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -22,57 +22,168 @@
 <link rel="stylesheet" href="css/auth.css">
 <link rel="stylesheet" href="css/animations.css">
 <style>
-  .map-wrap{ display:grid; grid-template-columns: 260px 1fr; gap:20px; align-items:start; }
-  @media (max-width: 880px){ .map-wrap{ grid-template-columns: 1fr; } }
-
-  .map-panel{ border: var(--border); border-radius: var(--radius); background: var(--icc-white); box-shadow: var(--shadow-card); padding: 16px; }
-  .map-panel h4{ margin: 0 0 10px; font-size: var(--step--1); text-transform: uppercase; letter-spacing: .06em; color: var(--icc-ink-soft); }
-
-  .map-search{ width:100%; padding:10px 12px; border: var(--border); border-radius: var(--radius); font: inherit; margin-bottom:14px; }
-
-  .map-filters{ display:flex; flex-direction:column; gap:6px; margin-bottom: 18px; }
-  .map-filter{ display:flex; align-items:center; gap:8px; font-size: var(--step--1); cursor:pointer; padding:5px 6px; border-radius: var(--radius); }
-  .map-filter:hover{ background: var(--icc-gray-soft); }
-  .map-filter input{ accent-color: var(--icc-blue); }
-  .map-filter__dot{ width:10px; height:10px; border-radius:50%; flex:none; }
-
-  .map-list{ list-style:none; margin:0; padding:0; max-height: 420px; overflow-y:auto; border-top: var(--border); }
-  .map-list li{ border-bottom: var(--border); }
-  .map-list button{ width:100%; text-align:left; background:none; border:none; font: inherit; padding:9px 6px; cursor:pointer; display:flex; align-items:center; gap:8px; color: var(--icc-ink); }
-  html[dir="rtl"] .map-list button{ text-align:right; }
-  .map-list button:hover, .map-list button.is-active{ color: var(--icc-blue); }
-  .map-list__dot{ width:8px; height:8px; border-radius:50%; flex:none; }
-  .map-list__empty{ padding:14px 6px; color: var(--icc-ink-soft); font-size: var(--step--1); }
-
-  .map-stage{ position:relative; border: var(--border); border-radius: var(--radius); background: linear-gradient(180deg,#EAF4FF 0%,#F3F4F5 55%,#E7EEE7 100%); overflow:hidden; }
-  .map-stage svg{ display:block; width:100%; height:auto; }
-
-  .map-zone{ fill-opacity:.55; stroke-opacity:.9; transition: fill-opacity .15s ease; }
-  .map-zone--medical{ fill:#F4D8DC; stroke:#C96A78; }
-  .map-zone--central{ fill:#DCE9CE; stroke:#8FAE6C; }
-  .map-zone--engineering{ fill:#D7E6F7; stroke:#5E93C9; }
-  .map-zone--lake{ fill:#BFE0EA; stroke:#4E9FB5; }
-
-  .map-road{ stroke:#C7CBCE; stroke-width:3; fill:none; }
-
-  .map-pin{ cursor:pointer; }
-  .map-pin circle.halo{ fill: var(--icc-blue); opacity:0; transition: opacity .15s ease, r .15s ease; }
-  .map-pin:hover circle.halo, .map-pin.is-active circle.halo{ opacity:.18; r:16; }
-  .map-pin circle.dot{ stroke:#fff; stroke-width:1.5; }
-  .map-pin.is-active circle.dot{ stroke:#14171A; }
-  .map-pin text{ font-family: var(--font-body); font-size:9px; fill: var(--icc-ink); pointer-events:none; opacity:0; transition: opacity .12s ease; }
-  .map-pin:hover text, .map-pin.is-active text{ opacity:1; }
-
-  .map-pin.is-hidden{ display:none; }
-
-  .map-callout{ position:absolute; max-width:240px; background: var(--icc-ink); color:#fff; padding:12px 14px; border-radius: var(--radius); font-size: var(--step--1); line-height:1.4; box-shadow:0 8px 20px rgba(0,0,0,.25); pointer-events:none; opacity:0; transform: translate(-50%,-100%); transition: opacity .12s ease; z-index:5; }
-  .map-callout.is-visible{ opacity:1; }
-  .map-callout strong{ display:block; font-size: var(--step-0); margin-bottom:2px; }
-  .map-callout span{ color: var(--icc-gray); font-size: 11px; text-transform:uppercase; letter-spacing:.05em; }
-
-  .map-legend-inline{ display:flex; flex-wrap:wrap; gap:14px; margin-top:14px; font-size: var(--step--1); color: var(--icc-ink-soft); }
-  .map-legend-inline span{ display:inline-flex; align-items:center; gap:6px; }
-  .map-legend-inline i{ width:12px; height:12px; border-radius:3px; display:inline-block; }
+.campus{padding-block-start:16px}
+.campus-toolbar,.campus-controls,.campus-zones,.campus-buttons{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.campus-toolbar{justify-content:space-between;margin-bottom:14px}
+.campus-search{flex:1 1 260px;max-width:450px;font-weight:600}
+.campus input,.campus select{display:block;width:100%;min-width:0;margin-top:4px;padding:9px 10px;border:var(--border);border-radius:var(--radius);background:var(--icc-white);color:var(--icc-ink);font:inherit}
+.campus-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,290px);gap:16px;align-items:start}
+.campus-card{min-width:0;border:var(--border);border-radius:var(--radius);background:var(--icc-white);box-shadow:var(--shadow-card)}
+.campus-controls{justify-content:space-between;padding:8px 12px}
+.campus-controls p,.campus-note,.campus-credit{margin:0;font-size:var(--step--1)}
+.campus-credit{margin-top:12px}
+.campus-credit a,.campus-details a,.campus-list a{color:var(--icc-blue-dim);text-decoration:underline}
+.campus .btn{min-height:42px;padding:5px 10px;border:var(--border);color:var(--icc-ink);background:var(--icc-gray-soft);font-family:inherit;text-align:center}
+.campus .btn[aria-pressed=true],.campus .btn--primary{color:#0b2138;background:var(--icc-blue);border-color:var(--icc-blue)}
+.campus :focus-visible{outline:3px solid var(--icc-blue-dim);outline-offset:2px}
+.campus-viewport{overflow:auto;border-block:var(--border);max-height:clamp(255px,58vh,565px);background:#e9f1f6}
+.campus-stage{position:relative;aspect-ratio:1536/769;width:max(100%,var(--map-width,1536px));overflow:hidden}
+.campus-drawing{display:block;width:100%;height:100%}
+.campus-svg-label{font:700 25px var(--font-body);fill:#284762}
+[dir=rtl] .campus-svg-label{font-family:var(--font-arabic)}
+.campus-pin{position:absolute;z-index:1;transform:translate(-50%,-50%);display:grid;place-items:center;padding:0;border:1px solid #557c9c;border-radius:4px;background:#fff;color:#113557;font:700 13px var(--font-mono);min-width:26px;height:26px;white-space:nowrap}
+.campus-pin[data-code]{height:29px;min-width:27px;background:#fafdff}
+.campus-pin[data-zone=medical]{background:#fff7fa;color:#683549;border-color:#ac7288}
+.campus-pin[data-zone=central]{background:#fafff8;color:#325846;border-color:#80a893}
+.campus-pin[data-zone=services]{background:#fffaf0;color:#67490a;border-color:#a88943}
+.campus-pin.is-dimmed{opacity:.45}
+.campus-pin[aria-pressed=true],.campus-pin:focus-visible,.campus-pin:hover{z-index:3;background:#07559d;color:white;opacity:1}
+.campus-pin b{pointer-events:none}
+.campus-details,.campus-side{padding:12px}
+.campus-details strong{display:block;margin-bottom:4px;font-size:1.1rem}
+.campus-details .campus-buttons{margin-top:7px}
+.campus-sidebar{display:grid;gap:12px}
+.campus-side h2{font-family:inherit;font-size:1.08rem}
+.campus-side label{display:block;margin:0 0 8px}
+#mapStatus{margin:8px 0;font-weight:600}
+.campus-list{max-height:310px;overflow:auto;margin-top:6px}
+.campus-list li{border-top:var(--border)}
+.campus-list button,.campus-list a{display:flex;width:100%;gap:8px;align-items:center;min-height:44px;padding:5px 3px;text-align:start;background:none;border:0;color:var(--icc-ink);font:inherit}
+.campus-list button:hover,.campus-list button[aria-pressed=true]{color:var(--icc-blue-dim);background:var(--icc-gray-soft)}
+.campus-list b{flex:none;font:700 .87rem var(--font-mono);background:var(--icc-gray-soft);padding:2px 5px}
+@media(max-width:800px){.campus-grid{grid-template-columns:1fr}.campus-sidebar{grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr))}.campus-viewport{max-height:430px}.campus-list{max-height:245px}}
+@media(max-width:440px){.campus-zones{width:100%}.campus-zones .btn{flex:1;padding-inline:4px;font-size:.875rem}.campus-controls p{max-width:13ch}.campus-controls{gap:4px}.campus-viewport{max-height:355px}}
+.campus-stage.is-overview .campus-pin{min-width:17px;height:18px;font-size:9px}
+.campus-stage.is-overview .campus-pin[data-code]{min-width:17px;height:18px}
+.campus-pin:not([data-code]){border-radius:50%;min-width:20px;width:20px;height:20px}
+.campus-pin:not([data-code])::after{content:"";position:absolute;inset:-7px}
+.site-building .wall{fill:#ad9f8b;stroke:#897d70;stroke-width:1.3}
+.site-building .roof{fill:#eee5d3;stroke:#9d9080;stroke-width:1.6}
+.site-building .windows{fill:none;stroke:#6e858a;stroke-width:2;stroke-dasharray:2 2}
+.site-building.medical .roof{fill:#efe1d8;stroke:#a88e88}
+.campus-pin[data-code]{border-radius:5px;background:#fffef9e8;color:#183753;box-shadow:0 1px 3px #263c542b;height:24px;min-width:24px;padding-inline:2px;font-size:12px}
+.campus-pin[data-zone=medical][data-code]{color:#792b47;background:#fff6f8ef}
+.campus-pin[aria-pressed=true],.campus-pin:focus-visible,.campus-pin:hover{background:#07559d;color:#fff}
+.campus-stage.is-overview .campus-pin[data-code]{font-size:9px;height:17px;min-width:17px}
+.campus-viewport{scroll-margin-top:calc(var(--nav-height) + 12px)}
+.campus-control-quiet{background:var(--icc-gray-soft)}
+.campus-viewport{cursor:grab}
+.campus-viewport.is-dragging{cursor:grabbing;user-select:none}
+@media(max-width:440px){
+  .campus-zones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .campus-zones .btn{font-size:.92rem;padding-inline:8px}
+}
+#medicalConnections{fill:none;stroke:#c3b19b;stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+.site-building.medical .roof{fill:#f4e1df;stroke:#a66570;stroke-width:1.1}
+.site-building.medical .wall{fill:#c18c90;stroke:none}
+#medicalConnections{stroke:#be8d93;stroke-width:8}
+.campus-pin[data-zone=medical][data-code]{border-color:#aa6d7b;background:#fff9fa;color:#69283d}
+.campus-pin[data-zone=medical][data-code][aria-pressed=true]{outline:2px solid white;outline-offset:1px;background:#07559d;color:#fff}
+.campus-search{position:relative}
+.campus-quick-results{position:absolute;z-index:8;inset-inline:0;inset-block-start:100%;max-height:min(44vh,300px);overflow:auto;background:var(--icc-white);border:var(--border);border-radius:var(--radius);box-shadow:0 8px 24px #12263d30}
+.campus-quick-results[hidden]{display:none}
+.campus-quick-results button{display:block;width:100%;min-height:44px;text-align:start;padding:8px 12px;border:0;border-bottom:var(--border);background:var(--icc-white);color:var(--icc-ink);font:inherit}
+.campus-quick-results button:hover,.campus-quick-results button:focus-visible{background:var(--icc-blue-tint);outline-offset:-2px}
+.campus .container{width:min(1440px,100% - 2 * var(--gutter));max-width:none}
+.campus-grid{grid-template-columns:minmax(0,1fr)}
+.campus-sidebar{grid-template-columns:repeat(2,minmax(0,1fr))}
+.campus-viewport{max-height:clamp(320px,68vh,760px);background:#eef3f5}
+.campus-stage.is-campus-overview{overflow:visible}
+.campus-stage.is-campus-overview #mapPins,
+.campus-stage.is-campus-overview .campus-svg-label{display:none}
+.campus-overview{position:absolute;inset:0;pointer-events:none}
+.campus-overview[hidden]{display:none}
+.campus-zone-marker{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;min-height:44px;padding:5px 12px;border:1px solid #a5bdcc;border-radius:9px;background:#fff;color:#254963;box-shadow:0 2px 8px #27445b26;font-weight:700;white-space:nowrap}
+.campus-zone-marker[data-map-zone=medical]{left:14%;top:55%;color:#6d3442;border-color:#c49aa4}
+.campus-zone-marker[data-map-zone=central]{left:50%;top:54%;color:#365638;border-color:#a8bea7}
+.campus-zone-marker[data-map-zone=engineering]{left:82%;top:55%}
+.campus-zone-marker:hover{background:var(--icc-blue-tint)}
+.campus-pin[data-code]{font-size:11px;min-width:24px;height:22px;border-radius:5px;border-color:#9eafba;box-shadow:0 1px 2px #152a3d18;background:#fff;color:#23425a}
+.campus-pin[data-zone=medical][data-code]{border-color:#ad8590;color:#623042;background:#fffcfd}
+.campus-pin:not([data-code]){height:25px;width:25px;border-radius:7px;border-color:#a8b7c2;box-shadow:0 1px 3px #152a3d25}
+.campus-pin svg{width:15px;height:15px;pointer-events:none}
+.campus-pin[data-code][aria-pressed=true],.campus-pin[aria-pressed=true]{background:#07559d;color:#fff;border-color:#07559d;box-shadow:0 0 0 2px #fff}
+.site-building.medical .roof{fill:#f8eeed;stroke:#a88489}
+.site-building.medical .wall{fill:#c9afb0}
+#medicalConnections{stroke:#c5a7ad;stroke-width:7}
+@media(max-width:800px){.campus-viewport{max-height:min(62vh,490px)}}
+@media(max-width:520px){.campus-sidebar{grid-template-columns:1fr}.campus-zone-marker{font-size:.77rem;padding-inline:6px}}
+.campus .container{width:100%;max-width:1440px}
+.campus-stage.is-campus-overview{width:100%}
+.campus-zones .btn{justify-content:center}
+@media(max-width:520px){
+  .campus-controls p{max-width:none;flex:1 0 100%}
+}
+.site-building.engineering{fill:#f6fbff;stroke:#7295b1;stroke-width:1.55}
+.site-building.medical{fill:#fff8fa;stroke:#b28191;stroke-width:1.55}
+.campus-pin.campus-building-pin[data-code]{height:28px;width:28px;min-width:0;padding:0;border:0;border-radius:4px;background:transparent;box-shadow:none;color:#23425a}
+.campus-pin.campus-building-pin[data-zone=medical][data-code]{color:#69384a}
+.campus-stage.is-overview .campus-pin.campus-building-pin[data-code]{width:17px;height:17px;font-size:8px}
+.campus-pin.campus-building-pin[data-code]:is(:hover,:focus-visible,[aria-pressed=true]){color:#fff;background:#07559d;outline:2px solid white;outline-offset:0}
+.campus-pin.campus-building-pin.is-dimmed{opacity:.75}
+.campus-courtyards{fill:#e5efde;stroke:#b7cdb1;stroke-width:1.5}
+.site-building.engineering .roof{fill:#eef6fb;stroke:#6f91ac;stroke-width:1.5}
+.site-building.medical .roof{fill:#fff8fa;stroke:#ac8290;stroke-width:1.5}
+.campus-pin.campus-building-pin[data-code]{height:22px}
+.campus-pin[data-icon=water]{color:#1a6886;background:#f0fbff}
+.campus-pin[data-icon=sports],.campus-pin[data-icon=mosque]{color:#396b46;background:#f2f9ec}
+.campus-pin[data-icon=food],.campus-pin[data-icon=bus]{color:#79551a;background:#fff8e7}
+.campus-pin[data-icon=gate],.campus-pin[data-icon=security]{color:#5d4e88;background:#f6f2fb}
+.campus-pin[data-icon][aria-pressed=true]{color:white;background:#07559d}
+.campus-pin.campus-hall-pin[data-code] {
+  transform:translate(-50%,calc(-50% - 18px));
+  min-width:19px;
+  height:18px;
+  padding:0 2px;
+  font-size:9px;
+  border:1px solid #a4b2c0;
+  border-radius:4px;
+  background:#fff;
+  color:#364e62;
+}
+.campus-pin.campus-hall-pin[data-code]:is(:hover,:focus-visible,[aria-pressed=true]) {
+  background:#07559d;
+  color:#fff;
+}
+ .campus-links{fill:none;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
+.campus-links.engineering{stroke:#87aabe}
+.campus-links.medical{stroke:#be9ca7}
+.site-building.medical .roof{fill:#fff8fa;stroke:#ac8290;stroke-width:1.5}
+.campus-directory-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-block:10px}
+.campus-directory-tools label{margin:0;font-weight:600}
+.campus-directory-tools select{width:auto;flex:1;min-width:130px;margin:0}
+.campus-list .campus-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:9px 8px}
+.campus-entry-copy{display:grid;gap:3px;min-width:0}
+.campus-entry-copy small,.campus-detail-meta{color:var(--icc-ink-soft);font-size:.83rem}
+.campus-entry b{align-self:start}
+.campus-details:focus{outline:none}
+.campus-detail-meta{margin:0 0 8px}
+.campus-exams{padding-block-start:12px}
+.exam-controls{display:grid;grid-template-columns:minmax(0,2fr) minmax(160px,1fr);gap:12px;margin-block:14px;max-width:640px}
+.exam-controls label{font-weight:600}
+.exam-controls input,.exam-controls select{display:block;width:100%;min-height:44px;margin-top:4px;padding:8px 10px;border:var(--border);border-radius:var(--radius);background:var(--icc-white);color:var(--icc-ink);font:inherit}
+.exam-controls :focus-visible,.exam-results :focus-visible{outline:2px solid var(--icc-blue-dim);outline-offset:2px}
+.exam-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin-block-start:10px}
+.exam-results li{display:flex;flex-direction:column;gap:6px;padding:14px;border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card);background:var(--icc-white)}
+.exam-results small{color:var(--icc-ink-soft)}
+.exam-action{display:inline-flex;align-items:center;align-self:start;min-height:42px;margin-top:auto;border:0;background:none;padding:4px 0;color:var(--icc-blue-dim);text-decoration:underline;font-weight:600}
+.exam-dialog{width:min(680px,calc(100% - 24px));padding:14px;border:var(--border);border-radius:var(--radius);background:var(--icc-white);color:var(--icc-ink)}
+.exam-dialog::backdrop{background:#101d30b0}
+.exam-dialog-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px}
+.exam-dialog-head h3{margin:0;font-family:inherit}
+.exam-dialog iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#111}
+.exam-dialog a{display:inline-block;margin-top:10px;color:var(--icc-blue-dim);text-decoration:underline}
+@media(max-width:480px){.exam-controls{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body data-page="campus-map">
@@ -81,14 +192,14 @@
 <header class="nav">
   <div class="nav__inner">
     <a href="index.html" class="nav__brand">
-      <img src="assets/images/icc-logo-lockup.png" class="nav__logo" data-site-logo data-i18n-attr="alt:nav_brand" alt="ICC — Innovation & Computing Club">
+      <img src="assets/images/icc-logo-lockup.png?v=icc-2026" class="nav__logo" data-site-logo data-i18n-attr="alt:nav_brand" alt="ICC — Innovation & Computing Club">
     </a>
 
     <nav class="nav__links" aria-label="Primary" data-cms-nav>
       <a class="nav__link" href="index.html" data-nav-key="home" data-i18n="nav_home">Home</a>
       <a class="nav__link" href="requirements.html" data-nav-key="requirements" data-i18n="nav_requirements">Academic Requirements</a>
       <a class="nav__link" href="majors.html" data-nav-key="majors" data-i18n="nav_majors">Majors</a>
-      
+
       <a class="nav__link" href="search.html" data-nav-key="search" data-i18n="nav_search">Search</a>
       <a class="nav__link" href="gpa-calculator.html" data-nav-key="gpa" data-i18n="nav_gpa">GPA Calculator</a>
       <a class="nav__link" href="admins.html" data-nav-key="admins" data-i18n="nav_admins">ICC Admins</a>
@@ -112,7 +223,7 @@
       <a class="nav__mobile-link" href="index.html" data-nav-key="home" data-i18n="nav_home">Home</a>
       <a class="nav__mobile-link" href="requirements.html" data-nav-key="requirements" data-i18n="nav_requirements">Academic Requirements</a>
       <a class="nav__mobile-link" href="majors.html" data-nav-key="majors" data-i18n="nav_majors">Majors</a>
-      
+
       <a class="nav__mobile-link" href="search.html" data-nav-key="search" data-i18n="nav_search">Search</a>
       <a class="nav__mobile-link" href="gpa-calculator.html" data-nav-key="gpa" data-i18n="nav_gpa">GPA Calculator</a>
       <a class="nav__mobile-link" href="admins.html" data-nav-key="admins" data-i18n="nav_admins">ICC Admins</a>
@@ -132,77 +243,270 @@
 
   <section class="hero" style="padding-block: clamp(40px, 6vw, 72px) 32px;">
     <div class="container">
-      <p class="hero__eyebrow" data-i18n="map_page_eyebrow">Campus Map</p>
-      <h1 style="font-size: clamp(2rem, 4.4vw, 3.2rem); max-width: 26ch;" data-i18n="map_page_title">Find any building on campus, fast.</h1>
-      <p class="hero__desc" data-i18n="map_page_desc">Search or filter by zone, then click a pin for details. Based on the official JUST campus layout.</p>
+      <p class="hero__eyebrow" data-map-ui="eyebrow">Campus Map</p>
+      <h1 style="font-size: clamp(2rem, 4.4vw, 3.2rem); max-width: 26ch;" data-map-ui="title">Find your way around JUST.</h1>
+      <p class="hero__desc" data-map-ui="intro">Find a building by its code or name, tap it for details, and plan a route across campus.</p>
     </div>
   </section>
 
-  <section class="section" id="map">
-    <div class="container">
-      <div class="map-wrap">
-
-        <aside class="map-panel">
-          <h4 data-i18n="map_search_label">Search buildings</h4>
-          <input type="search" class="map-search" id="mapSearch" placeholder="e.g. Faculty of Engineering" data-i18n-attr="placeholder:map_search_placeholder">
-
-          <h4 data-i18n="map_filter_label">Filter by zone</h4>
-          <div class="map-filters" id="mapFilters">
-            <label class="map-filter"><input type="checkbox" value="medical" checked><span class="map-filter__dot" style="background:#C96A78"></span><span data-i18n="map_zone_medical">Medical buildings</span></label>
-            <label class="map-filter"><input type="checkbox" value="central" checked><span class="map-filter__dot" style="background:#8FAE6C"></span><span data-i18n="map_zone_central">Central campus</span></label>
-            <label class="map-filter"><input type="checkbox" value="engineering" checked><span class="map-filter__dot" style="background:#5E93C9"></span><span data-i18n="map_zone_engineering">Engineering buildings</span></label>
-            <label class="map-filter"><input type="checkbox" value="services" checked><span class="map-filter__dot" style="background:#C9A23D"></span><span data-i18n="map_zone_services">Services & parking</span></label>
+  <section class="section campus" id="map">
+  <div class="container">
+    <div class="campus-toolbar">
+      <div class="campus-search">
+        <label for="mapSearch" data-map-ui="search">Search by building code or name</label>
+        <input id="mapSearch" type="search" placeholder="A1, Library, NB63" autocomplete="off" aria-controls="mapQuickResults">
+        <ul id="mapQuickResults" class="campus-quick-results" hidden></ul>
+      </div>
+      <div class="campus-zones" id="mapZones" role="group" aria-label="Campus zones">
+        <button class="btn" type="button" data-zone="all" data-map-ui="all" aria-pressed="true">All campus</button>
+        <button class="btn" type="button" data-zone="medical" data-map-ui="medical" aria-pressed="false">Medical</button>
+        <button class="btn" type="button" data-zone="central" data-map-ui="central" aria-pressed="false">Central</button>
+        <button class="btn" type="button" data-zone="engineering" data-map-ui="engineering" aria-pressed="false">Engineering</button>
+      </div>
+    </div>
+    <div class="campus-grid">
+      <div class="campus-card">
+        <div class="campus-controls">
+          <p data-map-ui="pan">Swipe or scroll to move around the map.</p>
+          <div class="campus-buttons">
+            <button class="btn" id="mapOut" type="button" aria-label="Zoom out">−</button>
+            <button class="btn" id="mapIn" type="button" aria-label="Zoom in">+</button>
+            <button class="btn" id="mapFit" type="button" data-map-ui="fit">Reset view</button>
           </div>
-
-          <h4 data-i18n="map_results_label">Results</h4>
-          <ul class="map-list" id="mapList"></ul>
-        </aside>
-
-        <div class="map-stage" id="mapStage">
-          <svg id="mapSvg" viewBox="0 0 1000 560" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="JUST campus schematic map">
-
-            <!-- zone fields -->
-            <rect class="map-zone map-zone--medical" x="40" y="150" width="270" height="260" rx="16"></rect>
-            <rect class="map-zone map-zone--central" x="330" y="90" width="330" height="340" rx="16"></rect>
-            <rect class="map-zone map-zone--engineering" x="680" y="120" width="280" height="280" rx="16"></rect>
-            <ellipse class="map-zone map-zone--lake" cx="905" cy="290" rx="70" ry="55"></ellipse>
-
-            <!-- main road spine -->
-            <path class="map-road" d="M 60 430 H 940"></path>
-            <path class="map-road" d="M 490 430 V 500"></path>
-
-            <!-- zone labels -->
-            <text x="175" y="140" text-anchor="middle" font-family="var(--font-display)" font-size="15" fill="#A24A57" data-i18n="map_zone_medical">Medical buildings</text>
-            <text x="495" y="78" text-anchor="middle" font-family="var(--font-display)" font-size="15" fill="#5E7A3E" data-i18n="map_zone_central">Central campus</text>
-            <text x="820" y="108" text-anchor="middle" font-family="var(--font-display)" font-size="15" fill="#3E6C9C" data-i18n="map_zone_engineering">Engineering buildings</text>
-
-            <!-- pins injected by JS -->
-            <g id="mapPins"></g>
-          </svg>
-
-          <div class="map-callout" id="mapCallout"><strong id="mapCalloutName"></strong><span id="mapCalloutCat"></span></div>
         </div>
+        <div class="campus-viewport" id="mapViewport" dir="ltr" tabindex="0" aria-label="Scrollable campus map">
+          <div class="campus-stage" id="mapStage">
+            <svg viewBox="0 0 1536 769" class="campus-drawing" aria-hidden="true">
+<g id="mapArtwork">
+              <rect width="1536" height="769" fill="#e9f1f6"/>
+              <rect x="15" y="220" width="404" height="333" rx="27" fill="#f6e5eb"/>
+              <rect x="647" y="214" width="238" height="339" rx="27" fill="#e0ecd9"/>
+              <rect x="1015" y="310" width="440" height="240" rx="27" fill="#d7e8fa"/>
+              <rect x="435" y="273" width="115" height="247" rx="22" fill="#d9e7f6"/>
+              <path d="M1536 219C1455 245 1499 309 1471 365S1460 495 1490 553H1536Z" fill="#92cee1"/>
+              <g fill="#cfe0cc">
+                <rect x="18" y="123" width="1150" height="38" rx="19"/>
+                <rect x="36" y="607" width="273" height="112" rx="25"/>
+                <rect x="982" y="222" width="109" height="84" rx="22"/>
+                <rect x="1284" y="35" width="232" height="99" rx="22"/>
+              </g>
+              <ellipse cx="1232" cy="266" rx="108" ry="44" fill="#bddeba" stroke="#9ab895" stroke-width="4"/>
+              <rect x="1175" y="241" width="113" height="50" rx="4" fill="#a5cda3" stroke="#fff" stroke-width="2"/>
+              <path d="M1232 243V290" stroke="#fff" stroke-width="2"/>
+              <circle cx="766" cy="417" r="101" fill="#edf4e9" stroke="#a3b99d" stroke-width="3"/>
+              <path d="M665 417H867M766 316V518" fill="none" stroke="#a3b99d" stroke-width="3"/>
+              <circle cx="766" cy="417" r="30" fill="#c9dbbf"/>
+              <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+                <path d="M0 187H1536M0 583H1536M620 187V583M912 187V583M714 583V745M820 583V745M458 583V635H420M1377 187Q1377 157 1403 127M1328 187Q1328 247 1308 262M620 393Q589 393 567 410H532M912 395Q949 395 971 420H1023" stroke="#bdcbd6" stroke-width="32"/>
+                <path d="M0 187H1536M0 583H1536M620 187V583M912 187V583M714 583V745M820 583V745M458 583V635H420M1377 187Q1377 157 1403 127M1328 187Q1328 247 1308 262M620 393Q589 393 567 410H532M912 395Q949 395 971 420H1023" stroke="#fbfdff" stroke-width="24"/>
+                <path d="M0 187H1536M0 583H1536M620 187V583M912 187V583" stroke="#9bacbc" stroke-width="2" stroke-dasharray="8 9"/>
+              </g>
+              <g fill="#b7cfb4" stroke="#fff" stroke-width="7">
+                <circle cx="620" cy="187" r="20"/><circle cx="912" cy="187" r="20"/>
+                <circle cx="620" cy="583" r="20"/><circle cx="912" cy="583" r="20"/>
+              </g>
 
-      </div>
 
-      <div class="map-legend-inline">
-        <span><i style="background:#C96A78"></i><span data-i18n="map_zone_medical">Medical buildings</span></span>
-        <span><i style="background:#8FAE6C"></i><span data-i18n="map_zone_central">Central campus</span></span>
-        <span><i style="background:#5E93C9"></i><span data-i18n="map_zone_engineering">Engineering buildings</span></span>
-        <span><i style="background:#C9A23D"></i><span data-i18n="map_zone_services">Services & parking</span></span>
-        <span><i style="background:#4E9FB5"></i><span data-i18n="map_zone_lake">Lake</span></span>
+
+
+
+
+
+              <!-- detailed terrain start -->
+<defs>
+  <pattern id="mapOrchard" width="18" height="18" patternUnits="userSpaceOnUse">
+    <circle cx="9" cy="10" r="4.1" fill="#86a67d"/>
+    <circle cx="8" cy="9" r="2.7" fill="#a9c29a"/>
+  </pattern>
+  <pattern id="mapParking" width="13" height="24" patternUnits="userSpaceOnUse">
+    <rect width="13" height="24" fill="#d6dee3"/>
+    <path d="M0 0V24M0 12H13" stroke="#fff" fill="none"/>
+  </pattern>
+</defs>
+<g fill="#cddfcb">
+  <rect x="22" y="116" width="1250" height="47" rx="18"/>
+  <rect x="29" y="534" width="397" height="31" rx="12"/>
+  <rect x="937" y="535" width="486" height="29" rx="12"/>
+  <rect x="661" y="514" width="211" height="40" rx="10"/>
+</g>
+<g fill="url(#mapOrchard)">
+  <rect x="27" y="118" width="1240" height="43" rx="10"/>
+  <rect x="28" y="536" width="397" height="28" rx="10"/>
+  <rect x="939" y="536" width="480" height="27" rx="9"/>
+  <rect x="668" y="516" width="198" height="36" rx="9"/>
+</g>
+<g fill="#d5e3cf" stroke="#c0d3ba" stroke-width="2">
+  <path d="M666 353H866V477H666Z"/>
+  <path d="M674 362l37-25h110l39 25v101l-39 27H711l-37-27z"/>
+</g>
+<g fill="#eae4d7" stroke="#9caa9e" stroke-width="2">
+  <path d="M671 349h70l14 31-35 24h-49zM793 349h69v55h-50l-34-24zM671 427h49l33 26-14 31h-68zM812 427h50v57h-69l-15-31z"/>
+  <path d="M674 215h95l-15 55-33 25-47-32zM775 215h82v49l-42 33-53-32z"/>
+</g>
+<circle cx="767" cy="417" r="55" fill="#e2ddd3" stroke="#b8a790" stroke-width="10"/>
+<circle cx="767" cy="417" r="34" fill="#f8f3ea" stroke="#c5b298" stroke-width="3"/>
+<path d="M446 290l24-6c8 62 26 154 49 218l-24 10c-21-63-37-143-49-222zM530 279l19 5c-17 77-6 147 41 212l-18 10c-44-58-58-143-42-227zM474 390l60-8 3 26-58 9z" fill="#7395a9" stroke="#547482" stroke-width="2"/>
+<path d="M454 296c12 85 25 150 49 202M538 286c-17 81-3 154 40 209" stroke="#bacbd0" stroke-width="4" fill="none"/>
+<rect x="990" y="222" width="102" height="66" rx="9" fill="#dcded9" stroke="#a0b5a5" stroke-width="3"/>
+<ellipse cx="1232" cy="266" rx="79" ry="38" fill="#c3807e" stroke="#f7e9e4" stroke-width="3"/>
+<rect x="1185" y="243" width="95" height="46" rx="6" fill="#8bb991" stroke="#eef4e9" stroke-width="2"/>
+<path d="M1232 244v44M1536 314q-57 19-61 73m61-43q-47 15-52 53m52-22q-34 9-41 39" fill="none" stroke="#fff" stroke-width="2" opacity=".6"/>
+<g fill="url(#mapParking)" stroke="#bac9d1">
+  <rect x="164" y="244" width="142" height="40" rx="6"/>
+  <rect x="554" y="640" width="96" height="70" rx="6"/>
+  <rect x="877" y="641" width="110" height="69" rx="6"/>
+  <rect x="1280" y="634" width="144" height="68" rx="7"/>
+</g>
+<g fill="#e8e4d7" stroke="#9eaca4" stroke-width="2">
+  <path d="M359 644h65v38h-65zM367 644q24-37 49 0zM354 631h10v47h-10z"/>
+  <path d="M705 715q61-66 123 0v21h-14v-17q-47-48-95 0v17h-14z"/>
+  <path d="M1306 89l26-27 27 27v34h-53zm56 0l27-24 27 24v34h-54zm55 0l28-30 33 30v34h-61z"/>
+</g>
+<g id="mapFootprints">
+<g class="campus-courtyards"><path d="M90 356l16 16-16 16-16-16z"/><path d="M130 356l16 16-16 16-16-16z"/><path d="M130 395.5l16 16-16 16-16-16z"/><path d="M130 435l16 16-16 16-16-16z"/><path d="M170 356l16 16-16 16-16-16z"/><path d="M210 356l16 16-16 16-16-16z"/><path d="M250 356l16 16-16 16-16-16z"/><path d="M290 356l16 16-16 16-16-16z"/><path d="M330 356l16 16-16 16-16-16z"/><path d="M330 395.5l16 16-16 16-16-16z"/><path d="M1120 374l16 16-16 16-16-16z"/><path d="M1120 413.5l16 16-16 16-16-16z"/><path d="M1120 453l16 16-16 16-16-16z"/><path d="M1160 374l16 16-16 16-16-16z"/><path d="M1160 413.5l16 16-16 16-16-16z"/><path d="M1200 374l16 16-16 16-16-16z"/><path d="M1200 413.5l16 16-16 16-16-16z"/><path d="M1240 374l16 16-16 16-16-16z"/><path d="M1240 413.5l16 16-16 16-16-16z"/><path d="M1280 374l16 16-16 16-16-16z"/><path d="M1280 413.5l16 16-16 16-16-16z"/><path d="M1280 453l16 16-16 16-16-16z"/><path d="M1320 374l16 16-16 16-16-16z"/><path d="M1320 413.5l16 16-16 16-16-16z"/><path d="M1320 453l16 16-16 16-16-16z"/><path d="M1360 374l16 16-16 16-16-16z"/><path d="M1400 374l16 16-16 16-16-16z"/></g>
+<g aria-hidden="true" class="campus-links engineering"><path data-joins="A2 A3" d="M1100 410V449"/><path data-joins="G2 G3" d="M1140 410V449"/><path data-joins="C2 C3" d="M1180 410V449"/><path data-joins="C5 C6" d="M1220 410V449"/><path data-joins="M2 M3" d="M1260 410V449"/><path data-joins="M6 M7" d="M1300 410V449"/><path data-joins="E2 E3" d="M1340 410V449"/><path data-joins="G2 C2" d="M1140 410H1180"/><path data-joins="C5 M2" d="M1220 410H1260"/><path data-joins="M6 E2" d="M1300 410H1340"/><path data-joins="N2 CH2" d="M1380 410H1420"/><path data-joins="E4 334" d="M1340 489V482H1410V476"/><path data-joins="A1 G1" d="M1100 370H1140"/><path data-joins="G1 G2" d="M1140 370V410"/><path data-joins="G2 A2" d="M1140 410H1100"/><path data-joins="A2 A1" d="M1100 410V370"/><path data-joins="A3 G3" d="M1100 449H1140"/><path data-joins="G3 G4" d="M1140 449V489"/><path data-joins="G4 A4" d="M1140 489H1100"/><path data-joins="A4 A3" d="M1100 489V449"/><path data-joins="C1 C4" d="M1180 370H1220"/><path data-joins="C4 C5" d="M1220 370V410"/><path data-joins="C5 C2" d="M1220 410H1180"/><path data-joins="C2 C1" d="M1180 410V370"/><path data-joins="C3 C6" d="M1180 449H1220"/><path data-joins="M1 M5" d="M1260 370H1300"/><path data-joins="M5 M6" d="M1300 370V410"/><path data-joins="M6 M2" d="M1300 410H1260"/><path data-joins="M2 M1" d="M1260 410V370"/><path data-joins="M3 M7" d="M1260 449H1300"/><path data-joins="M7 M8" d="M1300 449V489"/><path data-joins="M8 M4" d="M1300 489H1260"/><path data-joins="M4 M3" d="M1260 489V449"/><path data-joins="E1 N1" d="M1340 370H1380"/><path data-joins="N1 N2" d="M1380 370V410"/><path data-joins="N2 E2" d="M1380 410H1340"/><path data-joins="E2 E1" d="M1340 410V370"/><path data-joins="E4 E3" d="M1340 489V449"/><path data-joins="CH2 CH1" d="M1420 410V370"/></g><g aria-hidden="true" class="campus-links medical"><path data-joins="P2 P3" d="M310 392V431"/><path data-joins="PH2 PH3" d="M350 392V431"/><path data-joins="N4 10C" d="M150 392V431"/><path data-joins="M2 10D" d="M110 392V431"/><path data-joins="D4 10G" d="M230 392V431"/><path data-joins="M2 N4" d="M110 392H150"/><path data-joins="N2 D4" d="M190 392H230"/><path data-joins="D1 P1" d="M270 352H310"/><path data-joins="D2 P2" d="M270 392H310"/><path data-joins="M3 M1" d="M70 352H110"/><path data-joins="M1 M2" d="M110 352V392"/><path data-joins="M2 M4" d="M110 392H70"/><path data-joins="M4 M3" d="M70 392V352"/><path data-joins="N3 N1" d="M150 352H190"/><path data-joins="N1 N2" d="M190 352V392"/><path data-joins="N2 N4" d="M190 392H150"/><path data-joins="N4 N3" d="M150 392V352"/><path data-joins="D3 D1" d="M230 352H270"/><path data-joins="D1 D2" d="M270 352V392"/><path data-joins="D2 D4" d="M270 392H230"/><path data-joins="D4 D3" d="M230 392V352"/><path data-joins="P1 PH1" d="M310 352H350"/><path data-joins="PH1 PH2" d="M350 352V392"/><path data-joins="PH2 P2" d="M350 392H310"/><path data-joins="P2 P1" d="M310 392V352"/><path data-joins="P3 PH3" d="M310 431H350"/><path data-joins="PH3 PH4" d="M350 431V471"/><path data-joins="10D 10C" d="M110 431H150"/><path data-joins="10C 10F" d="M150 431V471"/><path data-joins="10F 10E" d="M150 471H110"/><path data-joins="10E 10D" d="M110 471V431"/><path data-joins="10H 10G" d="M230 471V431"/></g>
+<g class="site-building engineering" data-building="A1" transform="translate(1100 370) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="G1" transform="translate(1140 370) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="A2" transform="translate(1100 410) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="G2" transform="translate(1140 410) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="A3" transform="translate(1100 449) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="G3" transform="translate(1140 449) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="A4" transform="translate(1100 489) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="G4" transform="translate(1140 489) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="C1" transform="translate(1180 370) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="C4" transform="translate(1220 370) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="C2" transform="translate(1180 410) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="C5" transform="translate(1220 410) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="C3" transform="translate(1180 449) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="C6" transform="translate(1220 449) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="M1" transform="translate(1260 370) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="M5" transform="translate(1300 370) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="M2" transform="translate(1260 410) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="M6" transform="translate(1300 410) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="M3" transform="translate(1260 449) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="M7" transform="translate(1300 449) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="M4" transform="translate(1260 489) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="M8" transform="translate(1300 489) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="E1" transform="translate(1340 370) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="N1" transform="translate(1380 370) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="E2" transform="translate(1340 410) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="N2" transform="translate(1380 410) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="E3" transform="translate(1340 449) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="E4" transform="translate(1340 489) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="CH1" transform="translate(1420 370) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="CH2" transform="translate(1420 410) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building engineering" data-building="334" transform="translate(1410 476) rotate(0)"><rect class="roof" x="-16.0" y="-12" width="32" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="M3" transform="translate(70 352) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="M4" transform="translate(70 392) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="M1" transform="translate(110 352) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="N3" transform="translate(150 352) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="M2" transform="translate(110 392) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="N4" transform="translate(150 392) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="N1" transform="translate(190 352) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="D3" transform="translate(230 352) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="N2" transform="translate(190 392) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="D4" transform="translate(230 392) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="D1" transform="translate(270 352) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="P1" transform="translate(310 352) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="D2" transform="translate(270 392) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="P2" transform="translate(310 392) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="PH1" transform="translate(350 352) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="PH2" transform="translate(350 392) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="P3" transform="translate(310 431) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="PH3" transform="translate(350 431) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="PH4" transform="translate(350 471) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="415" transform="translate(99 311) rotate(0)"><rect class="roof" x="-14.0" y="-12" width="28" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="10C" transform="translate(150 431) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="10D" transform="translate(110 431) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="10E" transform="translate(110 471) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="10F" transform="translate(150 471) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="10G" transform="translate(230 431) rotate(-45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+<g class="site-building medical" data-building="10H" transform="translate(230 471) rotate(45)"><rect class="roof" x="-15.0" y="-12" width="30" height="24" rx="3"/></g>
+</g>
+<!-- detailed terrain end -->
+              </g>
+              <g class="campus-svg-label" text-anchor="middle">
+                <text x="210" y="246" id="mapMedicalLabel">Medical</text>
+                <text x="765" y="292" id="mapCentralLabel">Central</text>
+                <text x="1228" y="290" id="mapEngineeringLabel">Engineering</text>
+              </g>
+              <g id="mapRoute" fill="none" stroke-linejoin="round" stroke-linecap="round"></g>
+            </svg>
+            <div id="mapPins"></div>
+            <div class="campus-overview" id="mapOverview" hidden>
+              <button type="button" class="campus-zone-marker" data-map-zone="medical" data-map-ui="medical">Medical</button>
+              <button type="button" class="campus-zone-marker" data-map-zone="central" data-map-ui="central">Central</button>
+              <button type="button" class="campus-zone-marker" data-map-zone="engineering" data-map-ui="engineering">Engineering</button>
+            </div>
+          </div>
+        </div>
+        <div class="campus-details" id="mapDetails" tabindex="-1" aria-live="polite"></div>
       </div>
-      <p style="margin-top:10px; color:var(--icc-ink-soft); font-size:var(--step--1);" data-i18n="map_disclaimer">Schematic, not to scale — for orientation only. See the official university map for exact positions.</p>
+      <aside class="campus-sidebar">
+        <div class="campus-card campus-side" id="mapPlannerCard">
+          <h2 data-map-ui="route">Campus route</h2>
+          <form id="mapPlanner">
+            <label><span data-map-ui="start">Start</span><select id="mapStart"></select></label>
+            <label><span data-map-ui="end">Destination</span><select id="mapEnd" required></select></label>
+            <div class="campus-buttons"><button class="btn btn--primary" data-map-ui="showRoute">Show route</button><button class="btn" type="button" id="mapClear" data-map-ui="clear">Clear</button></div>
+          </form>
+          <p id="mapStatus" role="status"></p>
+          <p class="campus-note" data-map-ui="schematic">Orientation map. Routes are approximate. Follow campus signs.</p>
+        </div>
+        <div class="campus-card campus-side">
+          <h2 data-map-ui="results">Buildings and rooms</h2>
+          <div class="campus-directory-tools">
+            <label for="mapKind" data-map-ui="typeFilter">Place type</label>
+            <select id="mapKind">
+              <option value="" data-map-ui="allPlaces">All places</option>
+              <option value="lectureHalls" data-map-ui="lectureHalls">Lecture halls</option>
+              <option value="faculties" data-map-ui="faculties">Faculties</option>
+              <option value="rooms" data-map-ui="rooms">Rooms and labs</option>
+              <option value="buildings" data-map-ui="buildings">Buildings</option>
+              <option value="facilities" data-map-ui="facilities">Facilities</option>
+            </select>
+          </div>
+          <p id="mapCount" role="status" class="campus-note"></p>
+          <ul id="mapList" class="campus-list"></ul>
+        </div>
+      </aside>
     </div>
-  </section>
+  </div>
+</section>
 
+<section class="section campus-exams" id="exam-halls" aria-labelledby="examTitle">
+  <div class="container">
+    <h2 id="examTitle" data-map-ui="examTitle">Exam halls</h2>
+    <div class="exam-controls">
+      <label><span data-map-ui="examSearch">Search exam halls</span>
+        <input id="examSearch" type="search" placeholder="CIS01, NB63, SA">
+      </label>
+      <label><span data-map-ui="examResource">Resource type</span>
+        <select id="examKind">
+          <option value="" data-map-ui="allPlaces">All places</option>
+          <option value="video" data-map-ui="examVideos">Videos</option>
+          <option value="maps" data-map-ui="examMaps">Locations</option>
+        </select>
+      </label>
+    </div>
+    <p id="examCount" role="status" class="campus-note"></p>
+    <ul id="examResults" class="exam-results"></ul>
+  </div>
+</section>
+<dialog id="examVideoDialog" class="exam-dialog" aria-labelledby="examVideoTitle">
+  <div class="exam-dialog-head">
+    <h3 id="examVideoTitle"></h3>
+    <form method="dialog"><button type="submit" class="btn" data-map-ui="examClose">Close</button></form>
+  </div>
+  <div id="examVideoContent"></div>
+</dialog>
 </main>
 
 <footer class="footer">
   <div class="container">
     <div class="footer__grid">
       <div>
-        <img src="assets/images/icc-logo-lockup-dark.png" class="footer__logo" data-site-logo-dark data-i18n-attr="alt:nav_brand" alt="ICC — Innovation & Computing Club" loading="lazy" decoding="async">
+        <img src="assets/images/icc-logo-lockup-dark.png?v=icc-2026" class="footer__logo" data-site-logo-dark data-i18n-attr="alt:nav_brand" alt="ICC — Innovation & Computing Club" loading="lazy" decoding="async">
         <p class="footer__desc" data-cms-text="footer_desc" data-site-content="footer:text" data-i18n="footer_desc">A student-built academic resources platform for JUST's computing community.</p>
       </div>
       <div>
@@ -228,17 +532,17 @@
       </div>
     </div>
     <div class="footer__bottom">
-      <div><span data-cms-text="footer_copyright" data-i18n="footer_copyright">© 2026 Innovation & Computing Club, Jordan University of Science and Technology. Built by students.</span><a class="footer__creator" href="https://aboodalobada.space" target="_blank" rel="noopener noreferrer">Made by Abdel Rhman Al-Obadah</a></div>
+      <div><span data-cms-text="footer_copyright" data-i18n="footer_copyright">© 2026 Innovation & Computing Club, Jordan University of Science and Technology. Built by students.</span><a class="footer__creator" data-i18n="footer_creator" href="https://aboodalobada.space" target="_blank" rel="noopener noreferrer">Made by Abdel Rhman Al-Obadah</a></div>
     </div>
   </div>
 </footer>
 
 <script type="module" src="js/icons.js"></script>
-<script src="js/language.js" defer></script>
-<script src="js/ui.js" defer></script>
-<script type="module" src="js/site-content.js"></script>
-<script type="module" src="js/site-chrome.js"></script>
-<script type="module" src="js/appearance.js"></script>
-<script src="js/campus-map.js" defer></script>
+<script src="js/language.js?v=bilingual-review-1" defer></script>
+<script src="js/ui.js?v=mobile-menu-1" defer></script>
+<script type="module" src="js/site-content.js?v=read-budget-1"></script>
+<script type="module" src="js/site-chrome.js?v=read-budget-1"></script>
+<script type="module" src="js/appearance.js?v=read-budget-1"></script>
+<script type="module" src="js/campus-map.js?v=icc-campus-1"></script>
 </body>
 </html>

@@ -35,7 +35,7 @@ import {
   stateOf,
   ownershipEnabled,
 } from "../permissions.js";
-import { dumpCollection } from "../firestore.js";
+import { dumpCollection, getAllSubjects } from "../firestore.js?v=read-budget-1";
 import { icon } from "../icons.js";
 
 const UI = () => window.ICC_ADMIN_UI;
@@ -46,7 +46,7 @@ const T = (key) => window.ICC_I18N.t(key, lang());
 
 let me = null;
 const cache = new Map(); // section -> records
-let loaded = false;
+let indexLoad;
 
 /** Sections that hold searchable records (those backed by a collection). */
 function searchableSections() {
@@ -106,7 +106,7 @@ async function loadAll() {
     sections.map(async (def) => {
       if (cache.has(def.key)) return;
       try {
-        const records = await dumpCollection(def.collection);
+        const records = def.collection === "subjects" ? await getAllSubjects() : await dumpCollection(def.collection);
         // Ownership filter applied at index time, so an out-of-scope record
         // is never even a candidate for a match.
         cache.set(
@@ -121,7 +121,6 @@ async function loadAll() {
       }
     })
   );
-  loaded = true;
   mount.innerHTML = "";
 }
 
@@ -192,11 +191,19 @@ function wire() {
   });
 
   let timer = null;
-  document.querySelector("[data-global-search]").addEventListener("input", () => {
+  const input = document.querySelector("[data-global-search]");
+  const search = async () => {
+    if (input.value.trim()) {
+      indexLoad ??= loadAll();
+      await indexLoad;
+    }
+    run();
+  };
+  input.addEventListener("input", () => {
     clearTimeout(timer);
-    timer = setTimeout(() => loaded && run(), 180);
+    timer = setTimeout(search, 180);
   });
-  typeSel.addEventListener("change", run);
+  typeSel.addEventListener("change", search);
 
   if (ownershipEnabled(me)) {
     document.querySelector("[data-state-mount]").insertAdjacentHTML(
@@ -204,20 +211,19 @@ function wire() {
       `<div class="admin-alert admin-alert--info">${T("ownership_notice")}</div>`
     );
   }
+  return search;
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   protectAdminPage("search", async (user, profile) => {
     me = profile;
-    wire();
-    await loadAll();
-    run();
+    const search = wire();
 
     // Deep-link support: /admin/search.html?q=term
     const q = new URLSearchParams(window.location.search).get("q");
     if (q) {
       document.querySelector("[data-global-search]").value = q;
-      run();
     }
+    await search();
   });
 });

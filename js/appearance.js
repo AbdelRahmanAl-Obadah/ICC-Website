@@ -38,7 +38,7 @@
  * default and the site renders exactly as it shipped.
  * ------------------------------------------------------------------------ */
 
-import { loadCms, getAppearance, currentLang } from "./cms.js";
+import { loadCms, getAppearance, currentLang } from "./cms.js?v=read-budget-1";
 import { applyAppearance } from "./appearance-engine.js";
 import { safeUrl } from "./cms-schema.js";
 

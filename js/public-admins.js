@@ -1,4 +1,4 @@
-import { getActivePublicAdmins } from "./firestore.js";
+import { getActivePublicAdmins } from "./public-data.js?v=read-budget-1";
 import { normalizeDriveImageUrl } from "./drive-utils.js";
 
 function esc(value) {

@@ -48,7 +48,11 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
+
+body { overflow-x: clip; }
+
+main { overflow-wrap: anywhere; }
 
 html[dir="rtl"] body { font-family: var(--font-arabic); }
 
@@ -101,15 +105,16 @@ select:focus-visible,
 /* Skip link */
 .skip-link {
   position: absolute;
-  left: -9999px;
+  inset-inline-start: var(--gutter);
   top: 0;
+  clip-path: inset(50%);
   background: var(--icc-blue);
   color: #fff;
   padding: 10px 16px;
   z-index: 1000;
 }
 .skip-link:focus {
-  left: var(--gutter);
+  clip-path: none;
   top: var(--gutter);
 }
 

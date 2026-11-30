@@ -387,6 +387,17 @@ export const PERMISSIONS = [
 
   // --- Governance --------------------------------------------------------
   {
+    key: "analytics",
+    collection: null,
+    page: "analytics.html",
+    icon: "sort-vertical",
+    group: "governance",
+    labelKey: "perm_analytics",
+    actions: ["view"],
+    workflow: false,
+    ownership: null,
+  },
+  {
     key: "workflow",
     collection: null,
     page: "workflow.html",

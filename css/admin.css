@@ -1683,3 +1683,37 @@ input[type="range"] { inline-size: 100%; accent-color: var(--icc-blue); }
   max-width: 14ch;
   display: inline-block;
 }
+
+/* Shared courses are followed by their plan placements when expanded. */
+.admin-table .course-group-row th {
+  font: inherit;
+  font-weight: 700;
+  color: inherit;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.admin-table .course-group-row > * {
+  background: var(--icc-gray-soft);
+}
+.admin-table .course-placement-row td {
+  border-block-end-style: dashed;
+}
+
+.course-additional-placements {
+  margin-block: 12px 20px;
+}
+.course-placement-fields [data-remove-placement] {
+  margin-block-start: 8px;
+}
+
+.course-placement-editor-list {
+  display: grid;
+  gap: 6px;
+}
+.course-placement-editor-list .btn {
+  justify-content: start;
+  text-align: start;
+  white-space: normal;
+}
+
+[data-exam-layout][hidden] { display: none; }

@@ -24,18 +24,22 @@
  * ------------------------------------------------------------------------
  */
 
+import { catalogId, courseDefinition, courseGroupKey, courseIdentity, sharedFamilyId } from "./course-catalog.js?v=shared-courses-2";
 import { db } from "./firebase-init.js";
 import {
   collection,
   doc,
   getDoc,
   getDocFromServer,
+  getCountFromServer,
   runTransaction,
   getDocs,
   addDoc,
   setDoc,
   updateDoc,
   deleteDoc,
+  deleteField,
+  documentId,
   query,
   where,
   orderBy,
@@ -62,6 +66,14 @@ export async function mergeCollection(collectionName, records) {
   for (const rec of records || []) {
     if (!rec || !rec.id) continue;
     const { id, ...body } = rec;
+    if (collectionName === "subjects") {
+      if (courseDefinition(body) && !body.courseId) {
+        body.courseId = deleteField();
+      }
+    }
+    if (["majors", "semesters", "subjects", "requirements", "treeNodes", "publicAdmins", "siteContent"].includes(collectionName)) {
+      body.updatedAt = serverTimestamp();
+    }
     await setDoc(doc(colRef, id), body, { merge: true });
   }
 }
@@ -400,6 +412,67 @@ export async function deleteSemester(semesterId) {
    SUBJECTS
    ========================================================================== */
 
+// Fetch each shared definition once per result set, in batches, while older
+// inline course records continue to work during migration.
+export async function hydrateSubjects(dbRef, subjects, publicData) {
+  const ids = [...new Set(subjects.map((subject) => subject.courseId).filter(Boolean))];
+  const definitions = new Map((publicData?.catalog || []).map((course) => [course.id, courseDefinition(course)]));
+  if (!publicData && ids.length) {
+    const catalog = collection(dbRef, "courseCatalog");
+    const batches = Math.ceil(ids.length / 30);
+    const catalogSize = batches > 1 ? (await getCountFromServer(catalog)).data().count : null;
+    if (catalogSize && catalogSize <= batches) {
+      const snap = await getDocs(catalog);
+      snap.forEach((item) => definitions.set(item.id, courseDefinition(item.data())));
+    } else if (catalogSize !== 0) {
+      const groups = [];
+      for (let start = 0; start < ids.length; start += 30) groups.push(ids.slice(start, start + 30));
+      await Promise.all(groups.map(async (group) => {
+        const snap = await getDocs(query(catalog, where(documentId(), "in", group)));
+        snap.forEach((item) => definitions.set(item.id, courseDefinition(item.data())));
+      }));
+    }
+  }
+  const hydrated = subjects.map((subject) => {
+    const definition = definitions.get(subject.courseId);
+    if (!definition) return subject;
+    return { ...subject, ...definition, name: subject.name ?? definition.name };
+  });
+  if (!hydrated.length) return hydrated;
+
+  const descriptions = publicData?.descriptions ?? snapshotToArray(await getDocs(collection(dbRef, "courseDescriptions")));
+  const byId = new Map(descriptions.map((entry) => [entry.id, entry]));
+  const idsByIdentity = new Map();
+  return Promise.all(hydrated.map(async (subject) => {
+    const identity = courseIdentity(subject);
+    if (!identity && !subject.courseId) return subject;
+    const familyId = await sharedFamilyId(subject);
+    if (!familyId && !subject.courseId && !idsByIdentity.has(identity)) {
+      idsByIdentity.set(identity, catalogId(subject));
+    }
+    const id = familyId || subject.courseId || await idsByIdentity.get(identity);
+    const sharedRevision = byId.get(id);
+    const sharedDescription = sharedRevision || (familyId && byId.size
+      ? byId.get(subject.courseId || await catalogId(subject))
+      : null);
+    if (!sharedDescription) return familyId ? { ...subject, sharedCourseId: familyId } : subject;
+
+    const revised = sharedDescription.definition && courseDefinition(sharedDescription.definition);
+    return {
+      ...subject,
+      ...revised,
+      ...sharedDescription.details,
+      planDetails: Object.fromEntries(Object.keys(sharedDescription.details || {}).map((key) => [key, subject[key]])),
+      ...(familyId && !sharedDescription.replacePlanCodes ? { code: subject.code } : {}),
+      baseCourseDefinition: courseDefinition(subject),
+      courseGroupKey: familyId ? courseGroupKey(subject) : id,
+      sharedCourseId: id,
+      sharedCourseRevision: sharedRevision ?? null,
+      sharedDescription,
+    };
+  }));
+}
+
 /**
  * PHASE 4A: fetch every active subject across every major (no majorId
  * filter). Used by the global search index (js/search.js) so it can build
@@ -413,7 +486,7 @@ export async function getActiveSubjects() {
     orderBy("displayOrder", "asc")
   );
   const snap = await getDocs(q);
-  return snapshotToArray(snap);
+  return hydrateSubjects(dbRef, snapshotToArray(snap));
 }
 
 /** Fetch every active subject belonging to a major (across all semesters). */
@@ -427,7 +500,7 @@ export async function getSubjectsForMajor(majorId) {
     orderBy("displayOrder", "asc")
   );
   const snap = await getDocs(q);
-  return snapshotToArray(snap);
+  return hydrateSubjects(dbRef, snapshotToArray(snap));
 }
 
 /** Fetch every active subject belonging to one specific semester. */
@@ -441,7 +514,7 @@ export async function getSubjectsForSemester(semesterId) {
     orderBy("displayOrder", "asc")
   );
   const snap = await getDocs(q);
-  return snapshotToArray(snap);
+  return hydrateSubjects(dbRef, snapshotToArray(snap));
 }
 
 /** Fetch a single subject by its document id. Returns null if it doesn't exist. */
@@ -449,7 +522,9 @@ export async function getSubjectById(subjectId) {
   const dbRef = requireDb("getSubjectById");
   if (!subjectId) return null;
   const snap = await getDoc(doc(dbRef, "subjects", subjectId));
-  return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+  if (!snap.exists()) return null;
+  const [subject] = await hydrateSubjects(dbRef, [{ id: snap.id, ...snap.data() }]);
+  return subject;
 }
 
 /** ADMIN: fetch every subject (any active state), sorted by displayOrder. */
@@ -457,7 +532,7 @@ export async function getAllSubjects() {
   const dbRef = requireDb("getAllSubjects");
   const q = query(collection(dbRef, "subjects"), orderBy("displayOrder", "asc"));
   const snap = await getDocs(q);
-  return snapshotToArray(snap);
+  return hydrateSubjects(dbRef, snapshotToArray(snap));
 }
 
 /** ADMIN: fetch every subject for a semester, regardless of active state. */
@@ -470,21 +545,120 @@ export async function getAllSubjectsForSemester(semesterId) {
     orderBy("displayOrder", "asc")
   );
   const snap = await getDocs(q);
-  return snapshotToArray(snap);
+  return hydrateSubjects(dbRef, snapshotToArray(snap));
 }
 
-/** ADMIN: create a new subject document. */
+/** Save the description for every plan placement of this course identity. */
+export async function saveSharedCourseDescription(subject, description, definition, replacePlanCodes = false, details) {
+  const dbRef = requireDb("saveSharedCourseDescription");
+  if (!courseIdentity(subject)) throw new Error("A complete course identity is required.");
+  const id = subject.sharedCourseId || subject.courseId || await catalogId(subject);
+  const ref = doc(dbRef, "courseDescriptions", id);
+  await runTransaction(dbRef, async (transaction) => {
+    const current = (await transaction.get(ref)).data();
+    const expected = Object.hasOwn(subject, "sharedCourseRevision")
+      ? subject.sharedCourseRevision
+      : subject.sharedDescription;
+    if (current?.en !== expected?.en || current?.ar !== expected?.ar ||
+        courseIdentity(current?.definition || {}) !== courseIdentity(expected?.definition || {}) ||
+        JSON.stringify(current?.details || {}) !== JSON.stringify(expected?.details || {}) ||
+        !!current?.replacePlanCodes !== !!expected?.replacePlanCodes) {
+      const error = new Error("Another editor changed the shared description.");
+      error.code = "course-description-changed";
+      throw error;
+    }
+    const revised = definition || current?.definition;
+    const sharedDetails = details ?? current?.details;
+    transaction.set(ref, {
+      ...description,
+      ...(sharedDetails ? { details: sharedDetails } : {}),
+      ...(revised ? { definition: revised, replacePlanCodes: replacePlanCodes || current?.replacePlanCodes === true } : {}),
+    });
+  });
+}
+
+/** ADMIN: place a course in one plan. */
 export async function createSubject(subjectData) {
-  const dbRef = requireDb("createSubject");
-  const payload = { ...subjectData, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
-  const ref = await addDoc(collection(dbRef, "subjects"), payload);
-  return ref.id;
+  const [id] = await createSubjectPlacements(subjectData, [{}]);
+  return id;
 }
 
-/** ADMIN: update an existing subject document. */
+/** ADMIN: atomically add one course definition to one or more plan locations. */
+export async function createSubjectPlacements(course, placements, { shareDescription = false } = {}) {
+  const dbRef = requireDb("createSubjectPlacements");
+  const { linkedCourseId, ...data } = course;
+  const definition = courseDefinition(data);
+  if (!placements.length || placements.length > 498) {
+    throw new Error("Provide between 1 and 498 course placements.");
+  }
+  const collectionRef = collection(dbRef, "subjects");
+  const refs = placements.map(() => doc(collectionRef));
+  const timestamp = serverTimestamp();
+  if (!definition) {
+    if (refs.length !== 1) throw new Error("A complete course identity is required.");
+    await setDoc(refs[0], { ...course, ...placements[0], createdAt: timestamp, updatedAt: timestamp });
+    return [refs[0].id];
+  }
+
+  const id = linkedCourseId || await catalogId(definition);
+  const catalogRef = doc(dbRef, "courseCatalog", id);
+  const descriptionRef = doc(dbRef, "courseDescriptions", id);
+  const { code, name, creditHours, ...payload } = data;
+  await runTransaction(dbRef, async (transaction) => {
+    const saved = await transaction.get(catalogRef);
+    const savedDescription = shareDescription ? await transaction.get(descriptionRef) : null;
+    if (!linkedCourseId || !saved.exists()) ensureCourseDefinition(transaction, catalogRef, saved, definition);
+    if (savedDescription && !savedDescription.exists()) {
+      transaction.set(descriptionRef, payload.description);
+    }
+    placements.forEach((placement, index) => {
+      transaction.set(refs[index], {
+        ...payload,
+        ...placement,
+        ...(name.en === definition.name.en && name.ar === definition.name.ar ? {} : { name }),
+        courseId: id,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      });
+    });
+  });
+  return refs.map((ref) => ref.id);
+}
+
+function ensureCourseDefinition(transaction, ref, saved, definition) {
+  if (!saved.exists()) {
+    transaction.set(ref, definition);
+  } else if (courseIdentity(saved.data()) !== courseIdentity(definition)) {
+    throw new Error("Course catalog ID does not match the saved definition.");
+  }
+}
+
+/** ADMIN: edit this placement. A different course identity links a new definition. */
 export async function updateSubject(subjectId, subjectData) {
   const dbRef = requireDb("updateSubject");
-  await updateDoc(doc(dbRef, "subjects", subjectId), { ...subjectData, updatedAt: serverTimestamp() });
+  const ref = doc(dbRef, "subjects", subjectId);
+  const payload = { ...subjectData, updatedAt: serverTimestamp() };
+  const definition = courseDefinition(subjectData);
+  if (!definition) {
+    await updateDoc(ref, payload);
+    return;
+  }
+  const id = await catalogId(definition);
+  const catalogRef = doc(dbRef, "courseCatalog", id);
+  const { code, name, creditHours, ...placement } = payload;
+  const spelling = name.en === definition.name.en && name.ar === definition.name.ar ? deleteField() : name;
+  await runTransaction(dbRef, async (transaction) => {
+    const saved = await transaction.get(catalogRef);
+    ensureCourseDefinition(transaction, catalogRef, saved, definition);
+    transaction.update(ref, {
+      ...placement,
+      courseId: id,
+      code: deleteField(),
+      name: spelling,
+      creditHours: deleteField(),
+    });
+  });
+  return id;
 }
 
 /** ADMIN: delete a subject document. */
@@ -834,7 +1008,7 @@ export async function getDashboardCounts(allowed = null) {
   // the card renders a dash instead of a number.
   const sizeOf = async (name) => {
     try {
-      return (await getDocs(collection(dbRef, name))).size;
+      return (await getCountFromServer(collection(dbRef, name))).data().count;
     } catch (err) {
       console.info(`[ICC] Dashboard count unavailable for ${name}:`, err?.code || err);
       return null;
@@ -1214,10 +1388,10 @@ export async function deleteAuditLog(id) {
 export async function getGovernanceCounts() {
   const dbRef = requireDb("getGovernanceCounts");
   const [usersSnap, pendingSnap] = await Promise.all([
-    getDocs(collection(dbRef, "users")),
-    getDocs(query(collection(dbRef, "users"), where("status", "==", "pending"))),
+    getCountFromServer(collection(dbRef, "users")),
+    getCountFromServer(query(collection(dbRef, "users"), where("status", "==", "pending"))),
   ]);
-  return { users: usersSnap.size, pending: pendingSnap.size };
+  return { users: usersSnap.data().count, pending: pendingSnap.data().count };
 }
 
 /**
@@ -1354,7 +1528,7 @@ async function countWhereArrayContains(collectionName, field, value) {
 export async function getCoursesRequiring(subjectId) {
   if (!subjectId) return [];
   const res = await countWhereArrayContains("subjects", "prerequisiteIds", subjectId);
-  return res.records;
+  return hydrateSubjects(requireDb("getCoursesRequiring"), res.records);
 }
 
 /** Generic contiguous-reorder commit: [{id, displayOrder}] in one batch. */
@@ -1514,7 +1688,9 @@ export async function getPendingReview(collections) {
         const snap = await getDocs(
           query(collection(dbRef, name), where("status", "==", "pending"))
         );
-        snapshotToArray(snap).forEach((r) => out.push({ ...r, __section: section, __collection: name }));
+        const records = snapshotToArray(snap);
+        const rows = name === "subjects" ? await hydrateSubjects(dbRef, records) : records;
+        rows.forEach((r) => out.push({ ...r, __section: section, __collection: name }));
       } catch (err) {
         console.info(`[ICC] Skipping review queue for ${name}:`, err?.code || err);
       }

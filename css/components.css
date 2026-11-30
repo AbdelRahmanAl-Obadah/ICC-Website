@@ -471,6 +471,13 @@ html[dir="rtl"] .search-box { padding: 6px 20px 6px 6px; }
   margin-bottom: 20px;
 }
 
+summary.year-block__head {
+  display: list-item;
+  cursor: pointer;
+  font-weight: 700;
+  font-size: var(--step-2);
+}
+
 .year-block__head h2 {
   font-size: var(--step-2);
   margin: 0;
@@ -566,10 +573,11 @@ html[dir="rtl"] .search-box { padding: 6px 20px 6px 6px; }
 .subject-detail__description { max-width: 70ch; font-size: 1.05rem; margin: 24px 0 48px; }
 .resource-section { border-top: var(--border); padding-top: 32px; }
 .resource-section .section-head p { color: var(--icc-ink-soft); margin: 0; }
-.resource-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.resource-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .resource-link { border: var(--border); padding: 18px 20px; display: flex; justify-content: space-between; align-items: center; color: var(--icc-blue-dim); font-weight: 600; }
 .resource-link:hover { border-color: var(--icc-blue); background: var(--icc-blue-tint); }
-.resource-link .icon { width: 16px; height: 16px; }
+.resource-link > span { min-width: 0; }
+.resource-link .icon { width: 16px; height: 16px; flex: none; }
 
 /* ---- Mobile menu backdrop -------------------------------------------------- */
 /* The open mobile menu / lightbox lock the page behind them. position:fixed

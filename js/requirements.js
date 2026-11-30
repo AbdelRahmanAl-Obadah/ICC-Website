@@ -8,7 +8,7 @@
  * ------------------------------------------------------------------------
  */
 
-import { getRequirementsByCategory, FirestoreNotConfiguredError } from "./firestore.js";
+import { getRequirementsByCategory, FirestoreNotConfiguredError } from "./public-data.js?v=read-budget-1";
 
 const CATEGORIES = [
   { key: "free-elective", mount: "[data-requirements-electives]" },
@@ -40,20 +40,14 @@ function requirementRowHTML(req, lang) {
   const t = window.ICC_I18N.t;
   const name = req.name?.[lang] || req.name?.en || req.code || "";
   const detailsUrl = `requirement.html?id=${encodeURIComponent(req.id)}`;
-  const safeCourseUrl = (() => {
-    try {
-      const url = new URL(req.courseUrl);
-      return ["http:", "https:"].includes(url.protocol) ? url.href : "";
-    } catch { return ""; }
-  })();
-  const metaParts = [req.code, req.creditHours != null ? `${req.creditHours} ${t("credit_hours", lang)}` : null].filter(
+  const metaParts = [req.code, req.creditHours > 0 ? `${req.creditHours} ${t("credit_hours", lang)}` : null].filter(
     Boolean
   );
   return `
     <div class="requirement-row">
       <span class="requirement-row__name"><a href="${detailsUrl}">${escapeHTML(name)}</a></span>
-      <span class="requirement-row__meta">${metaParts.join(" · ")}</span>
-      ${safeCourseUrl ? `<a href="${escapeHTML(safeCourseUrl)}" target="_blank" rel="noopener noreferrer">${t("course_link", lang)}</a>` : ""}
+      <span class="requirement-row__meta">${metaParts.map(escapeHTML).join(" · ")}</span>
+      ${req.learningResources?.length ? `<a href="${detailsUrl}#course-files">${lang === "ar" ? "ملفات Drive" : "Drive files"} (${new Intl.NumberFormat(lang).format(req.learningResources.length)})</a>` : ""}
     </div>
   `;
 }

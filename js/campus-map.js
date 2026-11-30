@@ -1,232 +1,478 @@
-/**
- * campus-map.js
- * -----------------------------------------------------------------------
- * Interactive schematic campus map (campus-map.html).
- * Standalone module: builds pins from BUILDINGS, wires search + zone
- * filters + a results list, and keeps building names in sync with the
- * site's EN/AR language switch via the `icc:languagechange` event.
- * ------------------------------------------------------------------------
- */
+import { defaults, defaultLabels } from "./campus-map-defaults.js";
+import { normalizeCampus, mapArtwork, youtubeId } from "./campus-map-config.js";
 
-const BUILDINGS = [
-  // Medical zone
-  { id: "med-1", cat: "medical", x: 90, y: 190, en: "Faculty of Medicine", ar: "كلية الطب" },
-  { id: "med-2", cat: "medical", x: 130, y: 190, en: "Faculty of Science and Arts", ar: "كلية العلوم والآداب" },
-  { id: "med-3", cat: "medical", x: 170, y: 190, en: "Faculty of Nursing", ar: "كلية التمريض" },
-  { id: "med-4", cat: "medical", x: 210, y: 190, en: "Faculty of Applied Medical Sciences", ar: "كلية العلوم الطبية التطبيقية" },
-  { id: "med-5", cat: "medical", x: 60, y: 230, en: "Faculty of Dentistry", ar: "كلية طب الأسنان" },
-  { id: "med-6", cat: "medical", x: 95, y: 230, en: "Dental Clinics", ar: "عيادات الأسنان" },
-  { id: "med-7", cat: "medical", x: 220, y: 235, en: "King Abdullah University Hospital", ar: "مستشفى الملك عبدالله الجامعي" },
-  { id: "med-8", cat: "medical", x: 260, y: 235, en: "Field Hospital of the North", ar: "مستشفى الميداني الشمالي" },
-  { id: "med-9", cat: "medical", x: 260, y: 270, en: "Saudi Radiotherapy Center", ar: "مركز العلاج الإشعاعي السعودي" },
-  { id: "med-10", cat: "medical", x: 150, y: 300, en: "Science Hall 1", ar: "قاعة العلوم 1" },
-  { id: "med-11", cat: "medical", x: 190, y: 300, en: "Prof. Sa'ad Hijazi Hall", ar: "قاعة الأستاذ سعد حجازي" },
-  { id: "med-12", cat: "medical", x: 190, y: 335, en: "Medical Halls", ar: "القاعات الطبية" },
-  { id: "med-13", cat: "medical", x: 70, y: 360, en: "Faculty of Pharmacy", ar: "كلية الصيدلة" },
+const published = await Promise.race([
+  import("./campus-map-storage.js").then(api=>api.loadCampusRecord()).then(record=>record.published).catch(()=>null),
+  new Promise(resolve=>setTimeout(()=>resolve(null),2500)),
+]);
+const config = normalizeCampus(published);
+(() => {
+  const places=config.places || defaults.places;
+  const finder=config.exams || defaults.exams;
+  const labels=Object.fromEntries(Object.entries(defaultLabels).map(([key,base])=>
+    [key,base.map((text,i)=>config.labels?.[key]?.[i] || text)]
+  ));
 
-  // Central campus
-  { id: "cen-1", cat: "central", x: 500, y: 140, en: "University Presidency", ar: "رئاسة الجامعة" },
-  { id: "cen-2", cat: "central", x: 420, y: 160, en: "Prof. Kamel Aljouni Lecture Halls", ar: "قاعات محاضرات الأستاذ كامل الجعوني" },
-  { id: "cen-3", cat: "central", x: 380, y: 200, en: "Library", ar: "المكتبة" },
-  { id: "cen-4", cat: "central", x: 380, y: 240, en: "Students Gate", ar: "بوابة الطلبة" },
-  { id: "cen-5", cat: "central", x: 480, y: 260, en: "Post Office / Bank", ar: "مكتب البريد / البنك" },
-  { id: "cen-6", cat: "central", x: 440, y: 310, en: "The Mosque", ar: "المسجد" },
-  { id: "cen-7", cat: "central", x: 560, y: 170, en: "Deanship of Students' Affairs", ar: "عمادة شؤون الطلبة" },
-  { id: "cen-8", cat: "central", x: 600, y: 200, en: "International Students Office", ar: "مكتب الطلبة الدوليين" },
-  { id: "cen-9", cat: "central", x: 610, y: 240, en: "International Relations Office", ar: "مكتب العلاقات الدولية" },
-  { id: "cen-10", cat: "central", x: 590, y: 280, en: "Nanotechnology Institute", ar: "معهد تقنية النانو" },
-  { id: "cen-11", cat: "central", x: 610, y: 320, en: "Football Stadium", ar: "استاد كرة القدم" },
-  { id: "cen-12", cat: "central", x: 560, y: 350, en: "Sport Hall", ar: "القاعة الرياضية" },
 
-  // Engineering zone
-  { id: "eng-1", cat: "engineering", x: 720, y: 165, en: "Faculty of Architecture and Design", ar: "كلية العمارة والتصميم" },
-  { id: "eng-2", cat: "engineering", x: 720, y: 200, en: "Faculty of Agriculture", ar: "كلية الزراعة" },
-  { id: "eng-3", cat: "engineering", x: 760, y: 165, en: "Faculty of Computer and Information Technology", ar: "كلية الحاسوب وتكنولوجيا المعلومات" },
-  { id: "eng-4", cat: "engineering", x: 760, y: 200, en: "Faculty of Graduate Studies", ar: "كلية الدراسات العليا" },
-  { id: "eng-5", cat: "engineering", x: 800, y: 165, en: "Faculty of Engineering", ar: "كلية الهندسة" },
-  { id: "eng-6", cat: "engineering", x: 800, y: 200, en: "Faculty of Veterinary Medicine", ar: "كلية الطب البيطري" },
-  { id: "eng-7", cat: "engineering", x: 850, y: 150, en: "Deanship of Scientific Research", ar: "عمادة البحث العلمي" },
-  { id: "eng-8", cat: "engineering", x: 850, y: 185, en: "Al Karomeh Auditorium", ar: "قاعة الكرامة" },
-  { id: "eng-9", cat: "engineering", x: 890, y: 150, en: "Al Farouq Auditorium", ar: "قاعة الفاروق" },
-  { id: "eng-10", cat: "engineering", x: 890, y: 185, en: "Cafeteria", ar: "الكافتيريا" },
-  { id: "eng-11", cat: "services", x: 850, y: 220, en: "Salah Eldeen Auditorium", ar: "قاعة صلاح الدين" },
-  { id: "eng-12", cat: "services", x: 890, y: 220, en: "Center of Excellence for Innovative Projects", ar: "مركز التميز للمشاريع الابتكارية" },
-  { id: "eng-13", cat: "services", x: 720, y: 240, en: "Veterinary Hospital", ar: "المستشفى البيطري" },
-  { id: "eng-14", cat: "services", x: 760, y: 240, en: "Female Students' Housing", ar: "سكن الطالبات" },
-  { id: "eng-15", cat: "services", x: 800, y: 250, en: "Student Entrance", ar: "مدخل الطلبة" },
-  { id: "eng-16", cat: "services", x: 840, y: 255, en: "Cottages", ar: "الأكواخ" },
-  { id: "lake-1", cat: "services", x: 905, y: 290, en: "The Lake", ar: "البحيرة" },
+  const points = new Map(places.filter(p => p.x !== undefined).map(p => [p.id, p]));
+  const entries = places;
+  const $ = id => document.getElementById(id);
+  const viewport = $("mapViewport");
+  const stage = $("mapStage");
+  const list = $("mapList");
+  const search = $("mapSearch");
+  const quickResults = $("mapQuickResults");
+  const details = $("mapDetails");
+  const status = $("mapStatus");
+  const start = $("mapStart");
+  const end = $("mapEnd");
+  const routeLayer = $("mapRoute");
+  if(config.drawing){
+    try { $("mapArtwork").replaceChildren(...mapArtwork(config.drawing)); }
+    catch(error){ console.warn("[ICC] Campus artwork could not be loaded.",error); }
+  }
+  $("exam-halls").hidden=config.showExams===false;
+  $("mapPlannerCard").hidden=config.showRoute===false;
+  const svgNS = "http://www.w3.org/2000/svg";
 
-  // Services & parking scattered near the road
-  { id: "srv-1", cat: "services", x: 130, y: 415, en: "Disabled Parking (West)", ar: "مواقف ذوي الإعاقة (غرب)" },
-  { id: "srv-2", cat: "services", x: 400, y: 415, en: "Central Parking", ar: "المواقف المركزية" },
-  { id: "srv-3", cat: "services", x: 700, y: 415, en: "East Parking", ar: "المواقف الشرقية" },
-];
-
-const ZONE_COLORS = {
-  medical: "#C96A78",
-  central: "#8FAE6C",
-  engineering: "#5E93C9",
-  services: "#C9A23D",
-};
-
-function currentLang() {
-  return document.documentElement.getAttribute("lang") === "ar" ? "ar" : "en";
-}
-
-function labelFor(b) {
-  return currentLang() === "ar" ? b.ar : b.en;
-}
-
-function catLabel(cat) {
-  const map = {
-    medical: { en: "Medical buildings", ar: "المباني الطبية" },
-    central: { en: "Central campus", ar: "الحرم المركزي" },
-    engineering: { en: "Engineering buildings", ar: "المباني الهندسية" },
-    services: { en: "Services & parking", ar: "الخدمات والمواقف" },
-  };
-  return map[cat] ? map[cat][currentLang()] : cat;
-}
-
-(function initCampusMap() {
-  const svg = document.getElementById("mapSvg");
-  const pinsLayer = document.getElementById("mapPins");
-  const stage = document.getElementById("mapStage");
-  const callout = document.getElementById("mapCallout");
-  const calloutName = document.getElementById("mapCalloutName");
-  const calloutCat = document.getElementById("mapCalloutCat");
-  const listEl = document.getElementById("mapList");
-  const searchEl = document.getElementById("mapSearch");
-  const filtersEl = document.getElementById("mapFilters");
-
-  if (!svg || !pinsLayer) return;
-
-  let activeId = null;
-
-  // Build pins once.
-  BUILDINGS.forEach((b) => {
-    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-    g.setAttribute("class", "map-pin");
-    g.setAttribute("data-id", b.id);
-    g.setAttribute("data-cat", b.cat);
-    g.setAttribute("tabindex", "0");
-    g.setAttribute("role", "button");
-
-    const halo = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    halo.setAttribute("class", "halo");
-    halo.setAttribute("cx", b.x);
-    halo.setAttribute("cy", b.y);
-    halo.setAttribute("r", "10");
-    halo.setAttribute("fill", ZONE_COLORS[b.cat] || "#389FFF");
-
-    const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    dot.setAttribute("class", "dot");
-    dot.setAttribute("cx", b.x);
-    dot.setAttribute("cy", b.y);
-    dot.setAttribute("r", "5");
-    dot.setAttribute("fill", ZONE_COLORS[b.cat] || "#389FFF");
-
-    g.appendChild(halo);
-    g.appendChild(dot);
-    pinsLayer.appendChild(g);
-
-    const show = () => showCallout(b, g);
-    g.addEventListener("mouseenter", show);
-    g.addEventListener("focus", show);
-    g.addEventListener("click", () => setActive(b.id, true));
-    g.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setActive(b.id, true); }
-    });
+  const lang = () => document.documentElement.lang === "ar" ? "ar" : "en";
+  const t = key => labels[key][lang() === "ar" ? 1 : 0];
+  const name = item => item[lang()];
+  const codeOf = item => item.officialCode || item.code;
+  const groupOf = item => item.group || (/^(Room|Lab) /.test(item.en) ? "rooms" : "buildings");
+  const nameWithCode = item => codeOf(item) && !name(item).includes(codeOf(item))
+    ? name(item) + " · " + codeOf(item) : name(item);
+  const normalize = value => value.toLowerCase().normalize("NFKD")
+    .replace(/\p{M}|ـ/gu, "").replace(/ى/g, "ي")
+    .replace(/[٠-٩]/g, n => String(n.charCodeAt(0) - 1632))
+    .replace(/[^\p{L}\p{N}]/gu, "");
+  const pinById = new Map();
+  let selected = null;
+  let zone = "all";
+  let width = 1536;
+  let route = null;
+  let drag = null;
+  // Touch uses the browser's native scrolling. Mouse dragging is an additional way to pan.
+  viewport.addEventListener("pointerdown", event => {
+    if (event.pointerType !== "mouse" || event.button !== 0 || event.target.closest("button")) return;
+    drag = {id:event.pointerId,x:event.clientX,y:event.clientY,left:viewport.scrollLeft,top:viewport.scrollTop};
+    viewport.setPointerCapture(event.pointerId);
+    viewport.classList.add("is-dragging");
+  });
+  viewport.addEventListener("pointermove", event => {
+    if (drag?.id !== event.pointerId) return;
+    viewport.scrollLeft = drag.left + drag.x - event.clientX;
+    viewport.scrollTop = drag.top + drag.y - event.clientY;
+  });
+  viewport.addEventListener("lostpointercapture", () => {
+    drag = null;
+    viewport.classList.remove("is-dragging");
   });
 
-  function showCallout(b, pinEl) {
-    const rect = pinEl.querySelector(".dot").getBoundingClientRect();
-    const stageRect = stage.getBoundingClientRect();
-    calloutName.textContent = labelFor(b);
-    calloutCat.textContent = catLabel(b.cat);
-    callout.style.left = (rect.left - stageRect.left + rect.width / 2) + "px";
-    callout.style.top = (rect.top - stageRect.top - 6) + "px";
-    callout.classList.add("is-visible");
+  function makeButton(text, action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = text;
+    button.addEventListener("click", action);
+    return button;
   }
 
-  function hideCallout() {
-    callout.classList.remove("is-visible");
+  function placeAt(entry) {
+    return points.get(entry.loc || entry.id);
   }
 
-  stage.addEventListener("mouseleave", () => { if (!activeId) hideCallout(); });
+  const facilityGlyphs = {
+    parking:"M8 19V5h5a4 4 0 0 1 0 8H8",
+    gate:"M4 19V6h16v13M8 19V9m4 10V9m4 10V9",
+    bus:"M5 16V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v9zM5 11h14M7 16v3m10-3v3",
+    mosque:"M5 19V11h14v8zM5 11l7-6 7 6m-7 8v-4",
+    library:"M12 7c-3-2-6-2-9-1v12c3-1 6-1 9 1 3-2 6-2 9-1V6c-3-1-6-1-9 1zm0 0v12",
+    health:"M12 5v14M5 12h14",
+    hall:"M4 5h16v10H4zM8 19h8m-4-4v4",
+    sports:"M4 6h16v12H4zM12 6v12m2-6a2 2 0 1 1-4 0 2 2 0 0 1 4 0z",
+    water:"M3 8q3-3 6 0t6 0 6 0M3 13q3-3 6 0t6 0 6 0M3 18q3-3 6 0t6 0 6 0",
+    food:"M6 4v7m3-7v7m-6-7v4a3 3 0 0 0 6 0m-3 3v9m10 0V4c-3 2-4 5-4 8h4",
+    office:"M5 19h14M7 19V6h10v13M10 9h4m-4 4h4",
+    security:"M12 4l7 3v4c0 4-2 7-7 9-5-2-7-5-7-9V7zM9 12l2 2 4-4"
+  };
+  const facilityIcons = new Map([
+    ["gate",[1,3]],["bus",[2]],["parking",[4,5,6]],["mosque",[7]],["library",[25]],
+    ["health",[21]],["hall",[13,14,16,19,35,36]],["sports",[28,29]],
+    ["water",[31]],["food",[12,47]],["security",[44,45]]
+  ].flatMap(([icon,ids])=>ids.map(id=>["place-"+id,icon])));
 
-  function setActive(id, scrollList) {
-    activeId = id;
-    document.querySelectorAll(".map-pin").forEach((p) => p.classList.toggle("is-active", p.getAttribute("data-id") === id));
-    document.querySelectorAll(".map-list button").forEach((btn) => btn.classList.toggle("is-active", btn.getAttribute("data-id") === id));
-    const b = BUILDINGS.find((x) => x.id === id);
-    const pinEl = pinsLayer.querySelector(`[data-id="${id}"]`);
-    if (b && pinEl) showCallout(b, pinEl);
-    if (scrollList) {
-      const li = listEl.querySelector(`[data-id="${id}"]`);
-      if (li) li.scrollIntoView({ block: "nearest" });
+  for (const p of points.values()) {
+    const button = makeButton(p.code || "", () => select(p, false));
+    if (!p.code) {
+      const icon = svgItem("svg", {viewBox:"0 0 24 24", "aria-hidden":"true"});
+      const iconType = facilityIcons.get(p.id) || "office";
+      const shape = facilityGlyphs[iconType];
+      button.dataset.icon = iconType;
+      icon.append(svgItem("path", {d:shape, fill:"none", stroke:"currentColor","stroke-width":"1.9","stroke-linecap":"round","stroke-linejoin":"round"}));
+      button.append(icon);
     }
+    button.className = "campus-pin";
+    button.dataset.zone = p.cat;
+    if (p.code) button.dataset.code = p.code;
+    if (p.hall) button.classList.add("campus-hall-pin");
+    else if (p.cat !== "central" && p.id === p.cat + "-" + p.code) button.classList.add("campus-building-pin");
+    button.style.left = p.x / 15.36 + "%";
+    button.style.top = p.y / 7.69 + "%";
+    $("mapPins").append(button);
+    pinById.set(p.id, button);
   }
 
-  function activeCats() {
-    return Array.from(filtersEl.querySelectorAll("input:checked")).map((i) => i.value);
+  const zoneViews = {medical:[221,414],central:[750,433],engineering:[1276,423],all:[768,390]};
+  function center(x,y) {
+    viewport.scrollLeft = x / 1536 * stage.clientWidth - viewport.clientWidth / 2;
+    viewport.scrollTop = y / 769 * stage.clientHeight - viewport.clientHeight / 2;
+  }
+
+  function setWidth(value, showOverview = false) {
+    const x = (viewport.scrollLeft + viewport.clientWidth / 2) * 1536 / stage.clientWidth;
+    const y = (viewport.scrollTop + viewport.clientHeight / 2) * 769 / stage.clientHeight;
+    const minimum = viewport.clientWidth;
+    width = Math.min(2650, Math.max(minimum, value));
+    stage.style.setProperty("--map-width", width + "px");
+    stage.classList.toggle("is-overview", width < 1250);
+    stage.classList.toggle("is-campus-overview", showOverview);
+    $("mapOverview").hidden = !showOverview;
+    center(x, y);
+    $("mapIn").disabled = width === 2650;
+    $("mapOut").disabled = width === minimum;
+  }
+
+  function resetView() {
+    if (zone === "all") setWidth(viewport.clientWidth,true);
+    else setWidth(Math.max(1260, Math.min(2100, viewport.clientWidth * 2.9)));
+    center(...zoneViews[zone]);
+  }
+
+  function reveal(p) {
+    if (width < 1400 || stage.classList.contains("is-campus-overview")) setWidth(1536);
+    center(p.x,p.y);
+  }
+
+  function renderDetails() {
+    details.replaceChildren();
+    const title = document.createElement("strong");
+    title.textContent = selected ? nameWithCode(selected) : t("select");
+    details.append(title);
+    if (!selected) return;
+    const meta = document.createElement("p");
+    meta.className = "campus-detail-meta";
+    meta.textContent = [t(groupOf(selected)),t(selected.cat),selected.official && t("reference")].filter(Boolean).join(" · ");
+    details.append(meta);
+    const p = placeAt(selected);
+    if (!p) {
+      const note = document.createElement("p");
+      note.textContent = t("missing");
+      details.append(note);
+    }
+    const actions = document.createElement("div");
+    actions.className = "campus-buttons";
+    if (p && p.node && config.showRoute!==false) {
+      const target = makeButton(t("setEnd"), () => {
+        end.value = p.id;
+        $("mapPlanner").requestSubmit();
+      });
+      target.className = "btn";
+      const origin = makeButton(t("setStart"), () => {
+        start.value = p.id;
+        if (end.value) $("mapPlanner").requestSubmit();
+        else $("mapEnd").focus();
+      });
+      origin.className = "btn";
+      actions.append(target,origin);
+    }
+    const links = selected.url ? [selected] : finder.filter(item => item.loc === selected.id);
+    for (const item of new Map(links.map(item=>[item.url,item])).values()) {
+      const a = document.createElement("a");
+      a.href = item.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = t(item.kind === "video" ? "videoLink" : "mapLink");
+      if (links.length > 1) a.textContent += " · " + name(item);
+      actions.append(a);
+    }
+    details.append(actions);
+  }
+
+  function updateSelection() {
+    const id = selected && placeAt(selected)?.id;
+    for (const [key, pin] of pinById) pin.setAttribute("aria-pressed", String(key === id));
+    for (const button of list.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.id === selected?.id));
+    renderDetails();
+  }
+
+  function select(entry, move) {
+    selected = entry;
+    quickResults.hidden = true;
+    const p = placeAt(entry);
+    if (p && move) {
+      reveal(p);
+      viewport.scrollIntoView({block:"nearest"});
+    } else if (!p && move) {
+      details.scrollIntoView({block:"nearest"});
+    }
+    updateSelection();
+    if (move) details.focus({preventScroll:true});
   }
 
   function renderList() {
-    const q = (searchEl.value || "").trim().toLowerCase();
-    const cats = activeCats();
-
-    const matches = BUILDINGS.filter((b) => {
-      if (!cats.includes(b.cat)) return false;
-      if (!q) return true;
-      return b.en.toLowerCase().includes(q) || b.ar.includes(q);
-    });
-
-    // Pins: show/hide
-    document.querySelectorAll(".map-pin").forEach((p) => {
-      const id = p.getAttribute("data-id");
-      const visible = matches.some((m) => m.id === id);
-      p.classList.toggle("is-hidden", !visible);
-    });
-
-    // List
-    listEl.innerHTML = "";
-    if (matches.length === 0) {
-      const empty = document.createElement("li");
-      empty.className = "map-list__empty";
-      empty.textContent = currentLang() === "ar" ? "لا توجد نتائج." : "No buildings match.";
-      listEl.appendChild(empty);
-      return;
-    }
-
-    matches.forEach((b) => {
+    const query = normalize(search.value);
+    const group = $("mapKind").value;
+    const matches = entries.filter(item =>
+      (query || zone === "all" || item.cat === zone || (zone === "central" && item.cat === "services")) &&
+      (!query || [codeOf(item) || "", item.ar, item.en, ...(item.aliases || [])].some(value => normalize(value).includes(query)))
+    );
+    const filtered = matches.filter(item => !group || groupOf(item) === group);
+    const ranked = [...matches].sort((a,b) =>
+      Number(normalize(codeOf(b) || "") === query) - Number(normalize(codeOf(a) || "") === query) ||
+      Number(Boolean(placeAt(b))) - Number(Boolean(placeAt(a)))
+    );
+    quickResults.replaceChildren(...ranked.slice(0,6).map(item => {
       const li = document.createElement("li");
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.setAttribute("data-id", b.id);
-      btn.classList.toggle("is-active", b.id === activeId);
-      const dot = document.createElement("span");
-      dot.className = "map-list__dot";
-      dot.style.background = ZONE_COLORS[b.cat] || "#389FFF";
-      btn.appendChild(dot);
-      btn.appendChild(document.createTextNode(labelFor(b)));
-      btn.addEventListener("click", () => setActive(b.id, false));
-      li.appendChild(btn);
-      listEl.appendChild(li);
-    });
+      li.append(makeButton(nameWithCode(item) + " · " + t(placeAt(item)?.cat || item.cat), () => select(item,true)));
+      return li;
+    }));
+    quickResults.hidden = !query || !ranked.length || document.activeElement !== search;
+    const matchIds = new Set(matches.map(item => placeAt(item)?.id));
+    for (const [id, pin] of pinById) pin.classList.toggle("is-dimmed", !matchIds.has(id));
+    $("mapCount").textContent = filtered.length ? filtered.length + " " + t("count") : t("empty");
+    const alphabetical = [...filtered].sort((a,b) => Number(Boolean(placeAt(b)))-Number(Boolean(placeAt(a))) ||
+      name(a).localeCompare(name(b),lang(),{numeric:true}));
+    list.replaceChildren(...alphabetical.map(item => {
+      const li = document.createElement("li");
+      const button = makeButton("", () => select(item, true));
+      button.className = "campus-entry";
+      button.dataset.id = item.id;
+      button.setAttribute("aria-pressed", String(item === selected));
+      const copy = document.createElement("span");
+      copy.className = "campus-entry-copy";
+      const title = document.createElement("span");
+      title.textContent = name(item);
+      const type = document.createElement("small");
+      type.textContent = t(groupOf(item)) + " · " + t(item.cat);
+      copy.append(title,type);
+      button.append(copy);
+      if (codeOf(item)) {
+        const code = document.createElement("b");
+        code.dir = "ltr";
+        code.textContent = codeOf(item);
+        button.append(code);
+      }
+      li.append(button);
+      return li;
+    }));
   }
 
-  searchEl.addEventListener("input", renderList);
-  filtersEl.addEventListener("change", renderList);
+  const nodes = {
+    g:[767,583],w:[458,583],farw:[114,583],e:[1218,583],fare:[1470,583],
+    sw:[620,583],se:[912,583],nw:[620,187],ne:[912,187],top:[1377,187],
+    n:[753,187],cw:[620,393],ce:[912,395],wp:[114,520],ep:[1045,422],stadium:[1328,187]
+  };
+  const edgePairs = [["farw","w"],["farw","wp"],["w","sw"],["sw","g"],["g","se"],
+    ["se","e"],["e","fare"],["sw","cw"],["cw","nw"],["nw","n"],["n","ne"],
+    ["ne","ce"],["ce","se"],["ce","ep"],["ne","stadium"],["stadium","top"]];
+  function shortest(from,to) {
+    const pending = new Set(Object.keys(nodes));
+    const distances = new Map([[from,0]]);
+    const cameFrom = new Map();
+    const distance = key => distances.get(key) ?? Infinity;
+    while (pending.size) {
+      const current = [...pending].reduce((a,b) => distance(a) <= distance(b) ? a : b);
+      pending.delete(current);
+      if (current === to) break;
+      for (const [a,b] of edgePairs) {
+        const next = a === current ? b : b === current ? a : null;
+        if (!pending.has(next)) continue;
+        const candidate = distance(current) + Math.hypot(nodes[current][0]-nodes[next][0],nodes[current][1]-nodes[next][1]);
+        if (candidate >= distance(next)) continue;
+        distances.set(next,candidate);
+        cameFrom.set(next,current);
+      }
+    }
+    const path = [to];
+    while (cameFrom.has(path[0])) path.unshift(cameFrom.get(path[0]));
+    return path.map(key => nodes[key]);
+  }
 
-  document.addEventListener("icc:languagechange", () => {
+  function svgItem(tag, attributes) {
+    const element = document.createElementNS(svgNS, tag);
+    for (const [key,value] of Object.entries(attributes)) element.setAttribute(key,value);
+    return element;
+  }
+
+  function renderRoute() {
+    routeLayer.replaceChildren();
+    status.textContent = "";
+    if (!route) return;
+    const [from,to] = route;
+    if (from === to) {
+      status.textContent = t("same");
+      return;
+    }
+    const path = shortest(from.node,to.node);
+    const line = (positions, color, width, dash) => svgItem("polyline", {
+      points:positions.join(" "), stroke:color, "stroke-width":width, "stroke-dasharray":dash || "none"
+    });
+    const nearbyMedical = from.cat === "medical" && to.cat === "medical" && from.code && to.code &&
+      Math.hypot(from.x-to.x,from.y-to.y) <= 110;
+    if (nearbyMedical) {
+      const middleY = (from.y+to.y)/2;
+      const local = [[from.x,from.y],[from.x,middleY],[to.x,middleY],[to.x,to.y]];
+      routeLayer.append(line(local,"white",12),line(local,"#07559d",7,"12 10"));
+    } else {
+      routeLayer.append(line(path,"white",15),line(path,"#07559d",9),
+        line([[from.x,from.y],path[0]],"#07559d",7,"12 10"),line([path.at(-1),[to.x,to.y]],"#07559d",7,"12 10"));
+    }
+    status.textContent = t("approximate") + " · " + name(from) + " → " + name(to);
+  }
+
+  const examSearch = $("examSearch");
+  const examKind = $("examKind");
+  const examDialog = $("examVideoDialog");
+  const examContent = $("examVideoContent");
+
+  function externalLink(url, text) {
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = text;
+    return link;
+  }
+
+  function openExamVideo(entry) {
+    const videoId = youtubeId(entry.url);
+    if (!/^[\w-]{11}$/.test(videoId) || typeof examDialog.showModal !== "function") {
+      window.open(entry.url,"_blank","noopener,noreferrer");
+      return;
+    }
+    $("examVideoTitle").textContent = name(entry);
+    const player = document.createElement("iframe");
+    player.src = "https://www.youtube-nocookie.com/embed/" + videoId;
+    player.title = name(entry);
+    player.allowFullscreen = true;
+    player.referrerPolicy = "strict-origin-when-cross-origin";
+    examContent.replaceChildren(player,externalLink(entry.url,t("examYouTube")));
+    examDialog.showModal();
+  }
+
+  function renderExams() {
+    const query = normalize(examSearch.value);
+    const matched = finder.filter(item => (!examKind.value || item.kind === examKind.value) &&
+      [item.ar,item.en,item.code || ""].some(value => normalize(value).includes(query)));
+    $("examCount").textContent = matched.length ? matched.length + " " + t("count") : t("empty");
+    $("examResults").replaceChildren(...matched.map(entry => {
+      const card = document.createElement("li");
+      const title = document.createElement("strong");
+      title.dir = "auto";
+      title.textContent = name(entry);
+      const category = document.createElement("small");
+      category.textContent = t(entry.cat) + " · " + t(entry.kind === "video" ? "examVideos" : "examMaps");
+      const action = entry.kind === "video"
+        ? makeButton(t("videoLink"), () => openExamVideo(entry))
+        : externalLink(entry.url,t("mapLink"));
+      action.className = "exam-action";
+      card.append(title,category,action);
+      return card;
+    }));
+  }
+  examSearch.addEventListener("input",renderExams);
+  examKind.addEventListener("change",renderExams);
+  examDialog.addEventListener("close",() => examContent.replaceChildren());
+
+  function translate() {
+    for (const element of document.querySelectorAll("[data-map-ui]")) element.textContent = t(element.dataset.mapUi);
+    viewport.setAttribute("aria-label",t("map"));
+    $("mapZones").setAttribute("aria-label",t("zones"));
+    $("mapIn").setAttribute("aria-label",t("zoomIn"));
+    $("mapOut").setAttribute("aria-label",t("zoomOut"));
+    for (const key of ["Medical","Central","Engineering"]) $("map"+key+"Label").textContent = t(key.toLowerCase());
+    for (const [id, pin] of pinById) {
+      const point = points.get(id);
+      pin.title = nameWithCode(point);
+      pin.setAttribute("aria-label",nameWithCode(point) + " · " + t(point.cat));
+    }
+    const options = [...points.values()].filter(p=>p.node).map(p => new Option(nameWithCode(p) + " · " + t(p.cat),p.id));
+    const fromValue = start.value || "place-1";
+    const toValue = end.value;
+    start.replaceChildren(...options);
+    end.replaceChildren(new Option(t("chosen"),""),...options.map(item => item.cloneNode(true)));
+    if (options.some(option=>option.value===fromValue)) start.value = fromValue;
+    end.value = toValue;
     renderList();
-    if (activeId) {
-      const b = BUILDINGS.find((x) => x.id === activeId);
-      const pinEl = pinsLayer.querySelector(`[data-id="${activeId}"]`);
-      if (b && pinEl) showCallout(b, pinEl);
+    updateSelection();
+    renderRoute();
+    renderExams();
+  }
+
+  $("mapKind").addEventListener("change",renderList);
+  search.addEventListener("input", renderList);
+  search.addEventListener("focus", renderList);
+  search.addEventListener("keydown", event => {
+    if (event.key === "Escape") quickResults.hidden = true;
+    if (quickResults.hidden) return;
+    const first = quickResults.querySelector("button");
+    if (event.key === "Enter") {
+      event.preventDefault();
+      first.click();
+    }
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      first.focus();
     }
   });
-
-  renderList();
+  document.addEventListener("focusin", event => {
+    if (!event.target.closest(".campus-search")) quickResults.hidden = true;
+  });
+  const zoneButtons = [...$("mapZones").querySelectorAll("button")];
+  function selectZone(next) {
+    zone = next;
+    search.value = "";
+    for (const tab of zoneButtons) tab.setAttribute("aria-pressed",String(tab.dataset.zone === zone));
+    resetView();
+    renderList();
+  }
+  for (const button of zoneButtons) button.addEventListener("click", () => selectZone(button.dataset.zone));
+  for (const button of $("mapOverview").querySelectorAll("button")) {
+    button.addEventListener("click", () => {
+      selectZone(button.dataset.mapZone);
+      viewport.focus({preventScroll:true});
+    });
+  }
+  $("mapOut").addEventListener("click", () => {
+    if (zone === "all" && width / 1.25 <= viewport.clientWidth) resetView();
+    else setWidth(width / 1.25);
+  });
+  $("mapIn").addEventListener("click", () => setWidth(Math.max(900,width * 1.25)));
+  $("mapFit").addEventListener("click", resetView);
+  $("mapPlanner").addEventListener("submit", event => {
+    event.preventDefault();
+    const from = points.get(start.value);
+    const to = points.get(end.value);
+    if (!from || !to) return;
+    route = [from,to];
+    renderRoute();
+    selected = to;
+    updateSelection();
+    const mapWidth = Math.max(860, Math.min(1536, viewport.clientWidth * 1536 / Math.max(350, Math.abs(from.x-to.x) + 145)));
+    setWidth(mapWidth);
+    center((from.x+to.x)/2,(from.y+to.y)/2);
+    viewport.scrollIntoView({block:"nearest"});
+  });
+  function clearRoute() {
+    route = null;
+    renderRoute();
+  }
+  $("mapClear").addEventListener("click", () => {
+    end.value = "";
+    clearRoute();
+  });
+  for (const control of [start,end]) control.addEventListener("change",clearRoute);
+  document.addEventListener("icc:languagechange", translate);
+  translate();
+  resetView();
 })();

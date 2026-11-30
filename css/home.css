@@ -1,0 +1,82 @@
+.home-hero {
+  background: radial-gradient(ellipse at 85% 0%, #244b75, transparent 56%), #101e30;
+  color: #fff;
+  padding-block: clamp(2.75rem, 8vw, 6.5rem);
+}
+
+.home-hero__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 4.5rem);
+}
+
+.home-hero .hero__eyebrow { color: #9dccff; }
+.home-hero h1 { color: #fff; font-size: clamp(2.15rem, 5vw, 4rem); }
+.home-hero .hero__desc { color: #d1dce9; margin-block: 1rem 1.5rem; }
+.home-hero .hero__cta .btn--outline { border-color: #a7b9cf; color: #fff; }
+.home-hero .hero__cta .btn--outline:hover { background: #263d57; }
+
+.home-search {
+  color: var(--icc-ink);
+  background: var(--icc-white);
+  border: var(--border);
+  border-radius: calc(var(--radius) * 1.5);
+  box-shadow: 0 18px 45px #06101c40;
+  padding: clamp(1rem, 4vw, 2rem);
+}
+
+.home-search h2 { font-size: var(--step-2); }
+.home-search__form { display: flex; flex-wrap: wrap; gap: .6rem; }
+.home-search__field {
+  display: flex;
+  flex: 1 1 12rem;
+  align-items: center;
+  gap: .5rem;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: .65rem;
+  border: var(--border);
+  border-radius: var(--radius);
+}
+.home-search__field .icon { flex: none; }
+.home-search__field input {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  padding: .5rem .15rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.home-search__field input:focus { outline: none; }
+.home-search__field:focus-within { outline: 2px solid var(--icc-blue-dim); outline-offset: 2px; }
+
+.home-quick__grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .9rem;
+}
+.home-quick__card {
+  display: grid;
+  align-content: start;
+  gap: .65rem;
+  padding: 1rem;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--icc-white);
+}
+.home-quick__card:hover { border-color: var(--icc-blue); background: var(--icc-blue-tint); }
+.home-quick__card .icon { color: var(--icc-blue-dim); width: 1.5rem; height: 1.5rem; }
+.home-quick__card h3 { font-size: var(--step-0); margin: 0; }
+.home-quick__card p { margin: 0; font-size: .9rem; }
+.home-about { max-width: 72ch; }
+
+@media (max-width: 880px) {
+  .home-hero__grid { grid-template-columns: minmax(0, 1fr); }
+  .home-quick__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 420px) {
+  .home-search__form .btn { flex: 1 1 100%; justify-content: center; }
+}

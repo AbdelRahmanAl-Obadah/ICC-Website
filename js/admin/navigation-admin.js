@@ -80,6 +80,20 @@ function writeValues(values) {
     primary: Array.isArray(values?.primary) ? values.primary.map(hydrate) : [],
     footer: Array.isArray(values?.footer) ? values.footer.map(hydrate) : [],
   };
+  if (!nav.primary.length) {
+    const fallback=[["index.html","nav_home"],["requirements.html","nav_requirements"],
+      ["majors.html","nav_majors"],["search.html","nav_search"],["gpa-calculator.html","nav_gpa"],
+      ["admins.html","nav_admins"]];
+    nav.primary=fallback.map(([url,key],index)=>({...newLink(index),url,label:{
+      en:window.ICC_I18N.t(key,"en"),ar:window.ICC_I18N.t(key,"ar"),
+    }}));
+  }
+  if (!nav.primary.some(link=>/(^|\/)campus-map\.html(?:[?#]|$)/.test(link.url))) {
+    nav.primary.push({
+      ...newLink(nav.primary.length),id:"campus-map",url:"campus-map.html",
+      label:{en:"Campus map",ar:"خريطة الحرم"},
+    });
+  }
   render();
 }
 

@@ -35,8 +35,8 @@
  * string that reaches every visitor must not be able to carry markup.
  * ------------------------------------------------------------------------ */
 
-import { loadCms, getText, currentLang } from "./cms.js";
-import { getSiteContent } from "./firestore.js";
+import { loadCms, getText, currentLang } from "./cms.js?v=read-budget-1";
+import { getSiteContent } from "./public-data.js?v=read-budget-1";
 
 /** Legacy siteContent documents, loaded lazily and only if the page needs them. */
 let legacyCache = null;

@@ -18,13 +18,14 @@
  */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAnalytics, isSupported } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+import { getAnalytics, isSupported, logEvent } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig } from "./firebase-config.js";
 
 let app = null;
 let analytics = null;
+let analyticsReady = Promise.resolve(null);
 let db = null;
 let auth = null;
 
@@ -36,8 +37,9 @@ if (!isPlaceholderConfig) {
   app = initializeApp(firebaseConfig);
   db = getFirestore(app);
   auth = getAuth(app);
-  isSupported().then((supported) => {
+  analyticsReady = isSupported().then((supported) => {
     if (supported) analytics = getAnalytics(app);
+    return analytics;
   }).catch((error) => console.warn("[ICC] Analytics unavailable:", error));
 } else {
   // Expected in PHASE 1 — no real project is connected yet.
@@ -48,3 +50,8 @@ if (!isPlaceholderConfig) {
 }
 
 export { app, analytics, db, auth };
+
+export async function logResourceOpen(parameters) {
+  const instance = await analyticsReady;
+  if (instance) logEvent(instance, "icc_resource_open", parameters);
+}

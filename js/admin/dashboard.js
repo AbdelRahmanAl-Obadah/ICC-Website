@@ -21,7 +21,7 @@
  */
 
 import { protectAdminPage } from "./admin-guard.js";
-import { getDashboardCounts, getGovernanceCounts, getAuditLogs } from "../firestore.js";
+import { getDashboardCounts, getGovernanceCounts, getAuditLogs } from "../firestore.js?v=aggregate-1";
 import { hasPermission, isSuperAdmin, allowedPermissions } from "../permissions.js";
 
 /**

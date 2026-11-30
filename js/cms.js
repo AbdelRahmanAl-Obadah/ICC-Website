@@ -45,7 +45,7 @@
  * only ever overrides what it successfully read and validated.
  * ------------------------------------------------------------------------ */
 
-import { getPublishedConfig } from "./firestore.js";
+import { getPublishedConfig } from "./public-data.js?v=read-budget-1";
 import {
   CMS_DOCS,
   normalizeAppearance,

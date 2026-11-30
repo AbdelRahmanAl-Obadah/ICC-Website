@@ -10,7 +10,7 @@
 <meta property="og:title" content="ICC — Innovation & Computing Club | JUST">
 <meta property="og:description" content="ICC's academic resources platform for Jordan University of Science and Technology computing students — majors, requirements, curriculum trees and subjects, all in one place.">
 <meta property="og:url" content="https://icc-admins.web.app/">
-<link rel="icon" type="image/png" href="assets/images/icc-logo-icon.png">
+<link rel="icon" type="image/png" href="assets/images/icc-logo-icon.png?v=icc-2026">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -21,6 +21,8 @@
 <link rel="stylesheet" href="css/appearance.css">
 <link rel="stylesheet" href="css/auth.css">
 <link rel="stylesheet" href="css/animations.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "Organization", "name": "Innovation & Computing Crew", "alternateName": "ICC", "url": "https://icc-admins.web.app/", "logo": "https://icc-admins.web.app/assets/images/icc-logo-lockup.png"}</script>
+<link rel="stylesheet" href="css/home.css?v=home-1">
 </head>
 <body data-page="home">
 <a href="#main" class="skip-link">Skip to content</a>
@@ -29,7 +31,7 @@
 <header class="nav">
   <div class="nav__inner">
     <a href="index.html" class="nav__brand">
-      <img src="assets/images/icc-logo-lockup.png" class="nav__logo" data-site-logo data-i18n-attr="alt:nav_brand" alt="ICC — Innovation & Computing Club">
+      <img src="assets/images/icc-logo-lockup.png?v=icc-2026" class="nav__logo" data-site-logo data-i18n-attr="alt:nav_brand" alt="ICC — Innovation & Computing Club">
     </a>
 
     <nav class="nav__links" aria-label="Primary" data-cms-nav>
@@ -78,63 +80,57 @@
 
 <main id="main">
 
-  <!-- ============================= HERO ============================= -->
-  <section class="hero">
-    <div class="container hero__grid">
-      <div>
+  <section class="hero home-hero">
+    <div class="container home-hero__grid">
+      <div class="home-hero__intro">
         <p class="hero__eyebrow" data-cms-text="hero_eyebrow" data-site-content="home:eyebrow" data-i18n="hero_eyebrow">Jordan University of Science and Technology · Student Organization</p>
-        <h1>
-          <span data-cms-text="hero_title" data-site-content="hero:title" data-i18n="hero_title_line1">Innovation & Computing Club</span>
-          <span data-i18n="hero_title_line2">Academic resources, organized like a real curriculum.</span>
-        </h1>
-        <p class="hero__desc" data-cms-text="hero_desc" data-site-content="hero:subtitle" data-i18n="hero_desc">ICC brings every requirement, major and subject JUST computing students need into one clear, searchable place — built by students, for students.</p>
+        <h1 data-cms-text="hero_title" data-site-content="hero:title" data-i18n="hero_title_line1">Innovation &amp; Computing Crew</h1>
+        <p class="hero__desc" data-cms-text="hero_desc" data-site-content="hero:subtitle" data-i18n="hero_desc">Find study plans, course materials, and past exams for computing students at JUST.</p>
         <div class="hero__cta">
           <a class="btn btn--primary" href="majors.html" data-cms-text="hero_cta_majors" data-site-content="home:cta_primary" data-i18n="hero_cta_majors">Browse majors</a>
           <a class="btn btn--outline" href="requirements.html" data-cms-text="hero_cta_requirements" data-site-content="home:cta_secondary" data-i18n="hero_cta_requirements">View requirements</a>
         </div>
       </div>
 
-      <div class="hero__panel">
-        <div class="hero__panel-row">
-          <span class="hero__panel-num">03</span>
-          <span data-i18n="hero_panel_majors">Majors mapped</span>
-        </div>
-        <div class="hero__panel-row">
-          <span class="hero__panel-num">03</span>
-          <span data-i18n="hero_panel_requirements">Requirement tracks</span>
-        </div>
-        <div class="hero__panel-row">
-          <span class="hero__panel-num">02</span>
-          <span data-i18n="hero_panel_langs">Languages supported</span>
-        </div>
+      <div class="home-search">
+        <h2 data-i18n="search_title">Search the platform</h2>
+        <p data-i18n="search_lede">Search for majors, courses, and requirements by name or course code.</p>
+        <form class="home-search__form" role="search" action="search.html" method="get">
+          <label class="home-search__field">
+            <i data-icon="search" aria-hidden="true"></i>
+            <input type="search" name="q" required data-i18n-attr="placeholder:search_placeholder,aria-label:nav_search" placeholder="Try “Data Structures” or “Cyber Security”" aria-label="Search">
+          </label>
+          <button class="btn btn--primary" type="submit" data-i18n="nav_search">Search</button>
+        </form>
       </div>
     </div>
   </section>
 
-  <!-- ========================= QUICK ACCESS ========================= -->
-  <section class="section" data-reveal>
+  <section class="section home-quick">
     <div class="container">
       <div class="section-head">
         <h2 data-cms-text="quick_title" data-i18n="quick_title">Start here</h2>
-        <span class="section-index">01 / 05</span>
       </div>
-
-      <div class="quick-grid">
-        <a class="quick-card" href="requirements.html#electives">
-          <span class="quick-card__index">A</span>
+      <div class="home-quick__grid">
+        <a class="home-quick__card" href="majors.html">
+          <i data-icon="calendar" aria-hidden="true"></i>
+          <h3 data-i18n="home_study_plans">Study plans</h3>
+          <p data-i18n="quick_majorsc_desc">Full curriculum trees, semester by semester.</p>
+        </a>
+        <a class="home-quick__card" href="requirements.html#electives">
+          <i data-icon="book" aria-hidden="true"></i>
           <h3 data-site-content="home:quick1" data-i18n="quick_electives">Free Electives</h3>
+          <p data-i18n="home_electives_files">Browse electives and open their available study files.</p>
         </a>
-        <a class="quick-card" href="requirements.html#university">
-          <span class="quick-card__index">B</span>
+        <a class="home-quick__card" href="requirements.html#university">
+          <i data-icon="file-text" aria-hidden="true"></i>
           <h3 data-site-content="home:quick2" data-i18n="quick_university">University Requirements</h3>
+          <p data-i18n="quick_university_desc">Shared across every JUST programme.</p>
         </a>
-        <a class="quick-card" href="requirements.html#college">
-          <span class="quick-card__index">C</span>
-          <h3 data-site-content="home:quick3" data-i18n="quick_college">College Requirements</h3>
-        </a>
-        <a class="quick-card" href="majors.html">
-          <span class="quick-card__index">D</span>
-          <h3 data-site-content="home:quick4" data-i18n="quick_majorsc">Majors</h3>
+        <a class="home-quick__card" href="gpa-calculator.html">
+          <i data-icon="calculator" aria-hidden="true"></i>
+          <h3 data-i18n="nav_gpa">GPA Calculator</h3>
+          <p data-i18n="home_gpa_desc">Calculate your semester and cumulative GPA.</p>
         </a>
       </div>
     </div>
@@ -148,32 +144,12 @@
           <h2 data-cms-text="featured_title" data-site-content="sections:majors_title" data-i18n="featured_title">Featured majors</h2>
           <p class="section-lede" data-i18n="featured_lede">A first look at the majors available on the platform.</p>
         </div>
-        <span class="section-index">02 / 05</span>
+        <a class="btn btn--outline" href="majors.html" data-i18n="hero_cta_majors">Browse majors</a>
       </div>
 
       <div class="card-grid" data-featured-majors></div>
     </div>
   </section>
-
-  <!-- ============================ SEARCH ============================ -->
-  <section class="section" data-reveal>
-    <div class="container">
-      <div class="section-head">
-        <div>
-          <h2 data-i18n="search_title">Search the platform</h2>
-          <p class="section-lede" data-i18n="search_lede">Global search across majors, requirements and subjects arrives with Firestore in a later phase. This is the interface.</p>
-        </div>
-        <span class="section-index" data-i18n="search_index">04</span>
-      </div>
-
-      <div class="search-box">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-        <input type="search" data-i18n-attr="placeholder:search_placeholder" placeholder="Try “Data Structures” or “Cyber Security”" aria-label="Search">
-        <a class="btn btn--primary" href="search.html" data-i18n="nav_search">Search</a>
-      </div>
-    </div>
-  </section>
-
 
   <!-- ======================== ACADEMIC TREE ======================== -->
   <!-- Rendered from treeNodes by js/tree.js. The section removes itself
@@ -196,17 +172,9 @@
     <div class="container">
       <div class="section-head">
         <h2 data-i18n="about_title">About ICC</h2>
-        <span class="section-index" data-i18n="about_index">05</span>
       </div>
 
-      <div class="about-grid">
-        <div class="about-stats">
-          <div><strong data-site-content="home:stat1">120+</strong><span data-i18n="about_stat_members">Active members</span></div>
-          <div><strong data-site-content="home:stat2">3</strong><span data-i18n="about_stat_majors">Majors in progress</span></div>
-          <div><strong data-site-content="home:stat3">2026
-          </strong><span data-i18n="about_stat_founded">Founded</span></div>
-          <div><strong data-site-content="home:stat4">01</strong><span data-i18n="about_stat_phase">Current phase</span></div>
-        </div>
+      <div class="home-about">
         <div>
           <p class="section-lede" data-i18n="about_lede">Innovation & Computing Club is a student-run organization at Jordan University of Science and Technology, focused on making academic life easier through technology.</p>
           <p data-cms-text="about_body" data-site-content="about:body" data-i18n="about_body">We build the tools we wish existed as students — clear curriculum maps, organized requirements and a searchable home for everything computing students need to plan their degree. This platform is the club's flagship project, developed in phases and maintained by student contributors.</p>
@@ -228,7 +196,7 @@
   <div class="container">
     <div class="footer__grid">
       <div>
-        <img src="assets/images/icc-logo-lockup-dark.png" class="footer__logo" data-site-logo-dark data-i18n-attr="alt:nav_brand" alt="ICC — Innovation & Computing Club" loading="lazy" decoding="async">
+        <img src="assets/images/icc-logo-lockup-dark.png?v=icc-2026" class="footer__logo" data-site-logo-dark data-i18n-attr="alt:nav_brand" alt="ICC — Innovation & Computing Club" loading="lazy" decoding="async">
         <p class="footer__desc" data-cms-text="footer_desc" data-site-content="footer:text" data-i18n="footer_desc">A student-built academic resources platform for JUST's computing community.</p>
       </div>
       <div>
@@ -254,18 +222,18 @@
       </div>
     </div>
     <div class="footer__bottom">
-      <div><span data-cms-text="footer_copyright" data-i18n="footer_copyright">© 2026 Innovation & Computing Club, Jordan University of Science and Technology. Built by students.</span><a class="footer__creator" href="https://aboodalobada.space" target="_blank" rel="noopener noreferrer">Made by Abdel Rhman Al-Obadah</a></div>
+      <div><span data-cms-text="footer_copyright" data-i18n="footer_copyright">© 2026 Innovation & Computing Club, Jordan University of Science and Technology. Built by students.</span><a class="footer__creator" data-i18n="footer_creator" href="https://aboodalobada.space" target="_blank" rel="noopener noreferrer">Made by Abdel Rhman Al-Obadah</a></div>
     </div>
   </div>
 </footer>
 
 <script type="module" src="js/icons.js"></script>
-<script src="js/language.js" defer></script>
-<script src="js/ui.js" defer></script>
-<script type="module" src="js/site-content.js"></script>
-<script type="module" src="js/site-chrome.js"></script>
-<script type="module" src="js/appearance.js"></script>
-<script type="module" src="js/tree.js"></script>
-<script type="module" src="js/majors.js"></script>
+<script src="js/language.js?v=home-1" defer></script>
+<script src="js/ui.js?v=mobile-menu-1" defer></script>
+<script type="module" src="js/site-content.js?v=read-budget-1"></script>
+<script type="module" src="js/site-chrome.js?v=read-budget-1"></script>
+<script type="module" src="js/appearance.js?v=read-budget-1"></script>
+<script type="module" src="js/tree.js?v=read-budget-1"></script>
+<script type="module" src="js/majors.js?v=read-budget-1"></script>
 </body>
 </html>

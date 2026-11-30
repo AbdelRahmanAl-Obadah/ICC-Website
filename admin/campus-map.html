@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Campus Map — ICC Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="../assets/images/icc-logo-icon.png?v=icc-2026">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/icons.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/responsive.css">
+<link rel="stylesheet" href="../css/admin.css">
+<style>
+.campus-admin-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-block:12px}
+.campus-admin-fields label{display:grid;gap:5px}
+.campus-admin-fields :is(input:not([type=checkbox]),select),#campusDrawing{width:100%;padding:8px;border:var(--border);border-radius:var(--radius);font:inherit}
+.campus-admin-checks{display:flex;gap:10px;flex-wrap:wrap;margin-block:12px}
+.campus-admin-drawing{margin-block:18px}
+.campus-admin-drawing summary{cursor:pointer;font-weight:700}
+#campusDrawing{margin-block:8px;font-family:var(--font-mono)}
+#campusDrawingPreview{display:block;width:100%;background:#e9f1f6;margin-block:8px}
+#campusDrawingPreview[hidden]{display:none}
+[data-campus-message]:not(:empty){padding:10px;background:var(--icc-blue-tint);border-radius:var(--radius)}
+</style>
+</head>
+<body class="admin-body" data-page="admin-campus-map">
+
+<!-- Auth gate: shown until admin-guard.js confirms an authorized admin.
+     The shell below stays visibility:hidden until then, and Firestore
+     rules reject unauthorized reads regardless. -->
+<div class="admin-gate" data-admin-gate>
+  <div class="admin-gate__spinner" aria-hidden="true"></div>
+  <p data-i18n="admin_checking_access">Checking your access…</p>
+</div>
+
+<div class="admin-shell" data-admin-shell style="visibility:hidden;">
+
+  <aside class="admin-sidebar" id="adminSidebar" data-admin-sidebar>
+    <a href="index.html" class="admin-sidebar__brand">
+      <img src="../assets/images/icc-logo-icon.png?v=icc-2026" alt="ICC">
+      <span data-i18n="admin_panel_label">Admin Panel</span>
+    </a>
+
+    <nav class="admin-nav" data-admin-nav aria-label="Admin">
+      <!-- Rendered by js/admin/admin-nav.js from the signed-in user's
+           permissions. A Super Admin sees every section; an Admin sees
+           only what they are authorized to manage. -->
+    </nav>
+
+    <div class="admin-sidebar__foot">
+      <div class="lang-switch" role="group" aria-label="Language" style="margin-bottom:12px;">
+        <button type="button" data-lang-btn="en">EN</button>
+        <button type="button" data-lang-btn="ar">AR</button>
+      </div>
+      <div class="admin-sidebar__user">
+        <strong data-admin-user-name>—</strong>
+        <span data-admin-user-email></span>
+        <span class="badge" data-admin-role-badge></span>
+      </div>
+      <button type="button" class="admin-sidebar__signout" data-admin-signout data-i18n="admin_sign_out">Sign out</button>
+      <a href="../index.html" class="admin-sidebar__signout admin-sidebar__back">
+        <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" data-icon-flip="true" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        <span data-i18n="admin_back_to_site">Back to the public site</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <button type="button" class="admin-burger" data-admin-burger aria-expanded="false" aria-controls="adminSidebar"
+                data-i18n-attr="aria-label:nav_menu_open" aria-label="Open menu">
+        <svg class="icon icon--lg admin-burger__icon admin-burger__icon--open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="icon icon--lg admin-burger__icon admin-burger__icon--close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <div>
+        <h1 data-i18n="nav_campus_map">Campus map</h1>
+      </div>
+      <div class="admin-topbar__actions">
+        <a class="btn btn--ghost" href="../campus-map.html" data-i18n="nav_campus_map">Campus map</a>
+        <button class="btn btn--outline" type="button" id="campusSave" data-i18n="cms_save_draft">Save draft</button>
+        <button class="btn btn--primary" type="button" id="campusPublish" data-i18n="cms_publish">Publish</button>
+      </div>
+    </div>
+    <div class="admin-content">
+      <section class="admin-panel"><div class="admin-panel__body">
+<div data-campus-editor>
+  <p data-campus-message role="status"></p>
+  <div class="campus-admin-fields">
+    <label><span data-campus-ui="title">Page title</span>
+      <select id="campusLabel"></select>
+    </label>
+    <label>English<input id="campusLabelEn"></label>
+    <label>العربية<input id="campusLabelAr" dir="rtl"></label>
+  </div>
+  <div class="campus-admin-checks">
+    <label><input id="campusShowRoute" type="checkbox"> <span data-campus-ui="showRoute">Show route planner</span></label>
+    <label><input id="campusShowExams" type="checkbox"> <span data-campus-ui="showExams">Show exam halls</span></label>
+  </div>
+  <div class="campus-admin-fields">
+    <label><span data-campus-ui="collection">Collection</span>
+      <select id="campusCollection"><option value="places" data-campus-ui="places">Map places</option><option value="exams" data-campus-ui="exams">Exam halls</option></select>
+    </label>
+    <label><span data-campus-ui="record">Entry</span><select id="campusRecord"></select></label>
+  </div>
+  <div class="campus-admin-checks">
+    <button type="button" class="btn btn--outline" id="campusAdd" data-campus-ui="add">Add entry</button>
+    <button type="button" class="btn btn--outline" id="campusRemove" data-campus-ui="remove">Remove entry</button>
+    <button type="button" class="btn btn--outline" id="campusEarlier" data-campus-ui="earlier">Move up</button>
+    <button type="button" class="btn btn--outline" id="campusLater" data-campus-ui="later">Move down</button>
+  </div>
+  <div class="campus-admin-fields" id="campusRecordFields"></div>
+  <details class="campus-admin-drawing">
+    <summary data-campus-ui="drawing">Advanced map artwork</summary>
+    <p data-campus-ui="drawingHelp">Edit the SVG drawing on the 1536 × 769 canvas. Marker coordinates are editable separately.</p>
+    <button type="button" class="btn btn--outline" id="campusCopyDrawing" data-campus-ui="loadDrawing">Load the original drawing into the editor</button>
+    <textarea id="campusDrawing" dir="ltr" rows="10" aria-label="SVG"></textarea>
+    <svg id="campusDrawingPreview" viewBox="0 0 1536 769" aria-hidden="true" hidden></svg>
+    <button type="button" class="btn btn--outline" id="campusDrawingCheck" data-campus-ui="preview">Preview drawing</button>
+  </details>
+</div>
+      </div></section>
+    </div>
+  </main>
+
+</div>
+
+<script type="module" src="../js/icons.js"></script>
+<script src="../js/language.js" defer></script>
+<script src="../js/admin/admin-ui.js" defer></script>
+<script type="module" src="../js/admin/campus-map-admin.js"></script>
+</body>
+</html>

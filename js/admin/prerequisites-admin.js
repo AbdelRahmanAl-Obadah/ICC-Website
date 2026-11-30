@@ -30,7 +30,7 @@ import {
   deletePrerequisite,
   getAllSubjects,
   getMajors,
-} from "../firestore.js";
+} from "../firestore.js?v=read-budget-1";
 
 const UI = () => window.ICC_ADMIN_UI;
 function lang() {

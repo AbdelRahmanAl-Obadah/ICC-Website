@@ -77,6 +77,12 @@ function initMobileNav() {
   const scrim = document.querySelector("[data-nav-scrim]");
   if (!burger || !panel) return;
 
+  // The sticky header's backdrop filter creates a containing block for fixed
+  // descendants. Mount the menu at the document level so it stays in the
+  // viewport even if opening it locks the page at a nonzero scroll offset.
+  document.body.append(panel);
+  if (scrim) document.body.append(scrim);
+
   let lastFocused = null;
 
   const t = (key, fallback) =>

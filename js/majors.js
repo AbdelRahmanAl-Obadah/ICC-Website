@@ -24,7 +24,7 @@ import {
   getActiveMajors,
   getMajorById,
   FirestoreNotConfiguredError,
-} from "./firestore.js";
+} from "./public-data.js?v=read-budget-1";
 import { normalizeDriveImageUrl } from "./drive-utils.js";
 import { icon } from "./icons.js";
 
@@ -232,7 +232,7 @@ function renderCurriculumImage(major, name, lang, t) {
     img.src = resolvedUrl;
     img.alt = t("major_curriculum_alt", lang).replace("{name}", name) || `${name} curriculum tree`;
     frame.classList.remove("curriculum__frame--broken");
-    if (note) note.textContent = t("major_curriculum_note", lang);
+    if (note) note.textContent = "";
   };
   probe.onerror = () => showPlaceholder(true);
   probe.src = resolvedUrl;

@@ -1,4 +1,5 @@
-import { getRequirements, FirestoreNotConfiguredError } from "./firestore.js";
+import { updateDetailSeo } from "./detail-seo.js";
+import { getRequirements, FirestoreNotConfiguredError } from "./public-data.js?v=read-budget-1";
 
 const CATEGORY_LABELS = {
   "free-elective": "admin_cat_free_elective",
@@ -34,20 +35,32 @@ function render() {
   document.querySelectorAll("[data-requirement-code]").forEach((el) => { el.textContent = requirement.code || ""; });
   const descriptionEl = document.querySelector("[data-requirement-description]");
   if (descriptionEl) descriptionEl.textContent = description;
-  document.title = `${name} — ICC | JUST`;
+  updateDetailSeo("requirement.html", requirement, name, description);
 
   const mount = document.querySelector("[data-requirement-mount]");
   if (!mount) return;
   const courseUrl = safeExternalUrl(requirement.courseUrl);
+  const hideGhirassPage = ["university", "free-elective"].includes(requirement.category) &&
+    courseUrl && /(^|\.)ghirass-jo\.com$/i.test(new URL(courseUrl).hostname);
+  const links = new Map();
+  for (const entry of requirement.learningResources ?? []) {
+    const url = safeExternalUrl(entry?.url);
+    if (url && entry.label && !links.has(url)) links.set(url, entry.label);
+  }
+  if (courseUrl && !hideGhirassPage && !links.has(courseUrl)) links.set(courseUrl, t("course_link", lang));
+  const resources = [...links].map(([url, label]) =>
+    `<a class="resource-link" href="${escapeHTML(url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(label)}</a>`
+  ).join("");
   const facts = [
-    requirement.code ? escapeHTML(requirement.code) : "",
-    requirement.creditHours != null ? `${escapeHTML(requirement.creditHours)} ${t("credit_hours", lang)}` : "",
+    requirement.creditHours > 0 ? `${escapeHTML(requirement.creditHours)} ${t("credit_hours", lang)}` : "",
   ].filter(Boolean);
   mount.innerHTML = `
     <article class="subject-detail">
       <div class="subject-detail__facts">${facts.map((fact) => `<span>${fact}</span>`).join("")}</div>
-      ${description ? `<p class="subject-detail__description">${escapeHTML(description)}</p>` : ""}
-      ${courseUrl ? `<a class="btn btn--outline" href="${escapeHTML(courseUrl)}" target="_blank" rel="noopener noreferrer">${t("course_link", lang)}</a>` : ""}
+      <section class="resource-section" id="course-files">
+        <div class="section-head"><h2>${lang === "ar" ? "ملفات المادة على Drive" : "Course files on Drive"}</h2></div>
+        <div class="resource-grid">${resources || `<p class="state__body">${lang === "ar" ? "لا تتوفر روابط مباشرة لهذه المادة حاليًا." : "Direct links for this course are currently unavailable."}</p>`}</div>
+      </section>
     </article>`;
 }
 
@@ -63,6 +76,7 @@ async function init() {
     requirement = (await getRequirements()).find((item) => item.id === id) || null;
     if (!requirement) throw new Error("Requirement not found");
     render();
+    if (window.location.hash === "#course-files") document.getElementById("course-files")?.scrollIntoView();
   } catch (error) {
     if (!(error instanceof FirestoreNotConfiguredError)) console.error("[ICC] Failed to load requirement:", error);
     mount.innerHTML = `<div class="state state--error"><strong>${window.ICC_I18N.t("subject_not_found_title", lang)}</strong><p>${window.ICC_I18N.t("subject_not_found_body", lang)}</p></div>`;

@@ -27,10 +27,11 @@
  * injection target on the site, and the cost of checking twice is nothing.
  * ------------------------------------------------------------------------ */
 
-import { loadCms, getNavigation, getHomepageSections, localize, currentLang } from "./cms.js";
+import { loadCms, getCms, getNavigation, getHomepageSections, localize, currentLang } from "./cms.js?v=read-budget-1";
 import { getCurrentUser, getProfile, onAuthStateChanged, signOutAdmin } from "./auth.js";
 import { hasAnyPermission, landingPage } from "./permissions.js";
 import { safeUrl, getSectionType } from "./cms-schema.js";
+import "./resource-analytics.js?v=traffic-1";
 
 /* ==========================================================================
    HELPERS
@@ -52,9 +53,6 @@ function linkFrom(item, className, language) {
   const href = safeUrl(item.url);
   const label = localize(item.label, language);
   if (!href || !label) return null;
-  // The campus map remains directly accessible, but is intentionally omitted
-  // from the site's shared navigation menus.
-  if (new URL(href, window.location.href).pathname.endsWith("/campus-map.html")) return null;
 
   const a = el("a", className, label);
   a.href = href;
@@ -101,9 +99,15 @@ function markCurrent(container) {
  * silently disagree, and the disagreement would only show up on the
  * devices least likely to be used for testing.
  */
+function isCampusLink(href) {
+  try { return new URL(href,window.location.href).pathname.endsWith("/campus-map.html"); }
+  catch { return false; }
+}
+
 function renderNav(language) {
   const items = getNavigation("primary");
-  if (!items.length) return; // keep the markup's own nav
+  const authorControlsMap = getCms().navigation.primary.some(item=>isCampusLink(item.url));
+  const defaultMap = {url:"campus-map.html",label:{en:"Campus map",ar:"خريطة الحرم"}};
 
   const targets = [
     { selector: "[data-cms-nav]", className: "nav__link" },
@@ -113,10 +117,17 @@ function renderNav(language) {
   targets.forEach(({ selector, className }) => {
     document.querySelectorAll(selector).forEach((container) => {
       const links = items.map((item) => linkFrom(item, className, language)).filter(Boolean);
-      if (!links.length) return;
-
-      container.textContent = "";
-      links.forEach((a) => container.appendChild(a));
+      const existing = container.querySelector("[data-default-campus-map]");
+      if (links.length) {
+        container.replaceChildren(...links);
+      } else {
+        existing?.remove();
+      }
+      if (!authorControlsMap) {
+        const link = linkFrom(defaultMap,className,language);
+        link.dataset.defaultCampusMap = "";
+        container.append(link);
+      }
       markCurrent(container);
 
       // Closing the mobile menu on link click is no longer re-wired here.

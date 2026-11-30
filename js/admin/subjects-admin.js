@@ -43,6 +43,7 @@
  * ------------------------------------------------------------------------
  */
 
+import { courseDefinition, courseGroupKey, courseIdentity } from "../course-catalog.js?v=shared-courses-2";
 import { protectAdminPage } from "./admin-guard.js";
 import { logAction } from "./audit-log.js";
 import {
@@ -52,11 +53,13 @@ import {
   getAllSemesters,
   getAllSubjects,
   createSubject,
+  createSubjectPlacements,
   updateSubject,
+  saveSharedCourseDescription,
   deleteSubject,
   reorderDocs,
-} from "../firestore.js";
-import { can, ACTIONS, filterOwned, ownsRecord } from "../permissions.js";
+} from "../firestore.js?v=read-budget-1";
+import { can, ACTIONS, filterOwned, ownsRecord, ownershipEnabled } from "../permissions.js";
 import { icon } from "../icons.js";
 import { importComputerSciencePlan } from "./cs-plan-import.js";
 import {
@@ -278,25 +281,37 @@ function prereqCellHTML(s) {
   return text ? `<span class="hint">${escapeHTML(text)}</span>` : "—";
 }
 
-function rowHTML(s, index, list) {
+function canEditSharedDescription(subject) {
+  return can(profile, SECTION, ACTIONS.EDIT) &&
+    !ownershipEnabled(profile) && !!courseIdentity(subject);
+}
+
+function descriptionButton(subject) {
+  if (!canEditSharedDescription(subject)) return "";
+  return `<button type="button" class="btn btn--outline btn--sm" data-action="description">${T("course_edit_shared_description")}</button>`;
+}
+
+function rowHTML(s, siblings, nested = false) {
+  const index = siblings.findIndex((subject) => subject.id === s.id);
   const reorderable = currentSort() === "order" && can(profile, SECTION, ACTIONS.EDIT);
   return `
-    <tr data-id="${escapeHTML(s.id)}">
-      <td>${reorderable ? orderCellHTML(s, index, list) : `<span class="admin-order-cell__num">${s.displayOrder ?? "—"}</span>`}</td>
-      <td class="wrap">${escapeHTML(localName(s))}</td>
+    <tr data-id="${escapeHTML(s.id)}"${nested ? ' class="course-placement-row"' : ""}>
+      <td>${reorderable ? orderCellHTML(s, index, siblings) : `<span class="admin-order-cell__num">${s.displayOrder ?? "—"}</span>`}</td>
+      <td class="wrap">${nested ? "" : escapeHTML(localName(s))}</td>
       <td><span class="tag">${escapeHTML(s.code || "—")}</span></td>
       <td class="wrap">${escapeHTML(nameById(allMajors, s.majorId))}</td>
       <td class="wrap">${escapeHTML(
         s.specializationId ? nameById(allSpecializations, s.specializationId) : T("admin_whole_major")
       )}</td>
       <td class="wrap">${escapeHTML(s.semesterId ? nameById(allSemesters, s.semesterId) : "—")}</td>
-      <td>${s.creditHours ?? "—"}</td>
+      <td>${nested ? "" : s.creditHours ?? "—"}</td>
       <td class="wrap">${prereqCellHTML(s)}</td>
       <td>${statusBadgeHTML(s)}</td>
       <td>
         <div class="admin-table__actions">
+          ${nested ? "" : descriptionButton(s)}
           ${can(profile, SECTION, ACTIONS.EDIT) ? `<button class="icon-btn" data-action="edit" title="${T("admin_edit")}">${icon("pencil")}</button>` : ""}
-          ${can(profile, SECTION, ACTIONS.CREATE) ? `<button class="icon-btn" data-action="duplicate" title="${T("admin_duplicate")}">⧉</button>` : ""}
+          ${can(profile, SECTION, ACTIONS.CREATE) ? `<button class="icon-btn" data-action="link" title="${T("admin_link_subject_title")}" aria-label="${T("admin_link_subject_title")}">⧉</button>` : ""}
           ${can(profile, SECTION, ACTIONS.PUBLISH) ? `<button class="icon-btn" data-action="toggle" title="${s.active ? T("admin_deactivate") : T("admin_activate")}">${s.active ? icon("pause") : icon("play")}</button>` : ""}
           ${can(profile, SECTION, ACTIONS.DELETE) ? `<button class="icon-btn icon-btn--danger" data-action="delete" title="${T("admin_delete")}">${icon("trash")}</button>` : ""}
         </div>
@@ -304,15 +319,228 @@ function rowHTML(s, index, list) {
     </tr>`;
 }
 
+const expandedCourses = new Set();
+
 function render() {
-  const rows = applySort(applyFilters(allSubjects));
+  const groups = new Map();
+  const bySemester = new Map();
+  for (const subject of [...allSubjects].sort(byDisplayOrder)) {
+    if (!bySemester.has(subject.semesterId)) bySemester.set(subject.semesterId, []);
+    bySemester.get(subject.semesterId).push(subject);
+  }
+  for (const subject of applySort(applyFilters(allSubjects))) {
+    const key = courseGroupKey(subject);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(subject);
+  }
   renderRows({
-    rows,
-    rowHTML,
+    rows: [...groups.entries()],
+    rowHTML: ([key, placements]) => {
+      const first = placements[0];
+      if (placements.length === 1) return rowHTML(first, bySemester.get(first.semesterId));
+      const expanded = expandedCourses.has(key);
+      const codes = [...new Set(placements.map((placement) => placement.code).filter(Boolean))];
+      return `
+        <tr class="course-group-row" data-id="${escapeHTML(first.id)}">
+          <td></td>
+          <th class="wrap" scope="row">${escapeHTML(localName(first))}</th>
+          <td class="wrap">${codes.map((code) => `<span class="tag">${escapeHTML(code)}</span>`).join(" ") || "—"}</td>
+          <td colspan="3">
+            <button type="button" class="btn btn--ghost btn--sm" data-action="expand-course" aria-expanded="${expanded}">
+              ${T("course_placement_count").replace("{count}", placements.length)}
+            </button>
+          </td>
+          <td>${first.creditHours ?? "—"}</td>
+          <td colspan="2"></td>
+          <td><div class="admin-table__actions">
+            ${descriptionButton(first)}
+            ${can(profile, SECTION, ACTIONS.CREATE) ? `<button type="button" class="icon-btn" data-action="link" title="${T("admin_link_subject_title")}" aria-label="${T("admin_link_subject_title")}">⧉</button>` : ""}
+          </div></td>
+        </tr>
+        ${expanded ? placements.map((subject) => rowHTML(subject, bySemester.get(subject.semesterId), true)).join("") : ""}
+      `;
+    },
     filtered: isFiltered(),
     emptyTitleKey: "admin_empty_title",
     emptyBodyKey: "admin_empty_body",
   });
+}
+
+function sharedCourseFields(subject) {
+  const configured = subject.sharedDescription?.details || {};
+  const group = (field, label, controls) => `
+    <fieldset class="admin-fieldset" data-shared-field ${Object.hasOwn(configured, field) ? "" : "disabled"}>
+      <legend><label class="form-check">
+        <input type="checkbox" name="share_${field}" ${Object.hasOwn(configured, field) ? "checked" : ""}>
+        ${T(label)}
+      </label></legend>
+      ${controls}
+    </fieldset>`;
+  return `
+    <p class="hint">${T("course_shared_fields_hint")}</p>
+    ${group("courseUrl", "admin_field_course_url", `
+      <label class="form-field">${T("admin_field_course_url")}
+        <input type="url" name="courseUrl" maxlength="2048" value="${escapeHTML(subject.courseUrl || "")}">
+      </label>`)}
+    ${group("requirementType", "admin_field_requirement_type", `
+      <label class="form-field">${T("admin_field_requirement_type")}
+        <select name="requirementType">${requirementTypeOptions(subject.requirementType || "")}</select>
+      </label>`)}
+    ${group("prerequisite", "course_share_prerequisite_text", `
+      <div class="admin-form__row">
+        <label class="form-field">${T("admin_field_prerequisite_en")}
+          <textarea name="prerequisite_en" rows="2" maxlength="6000">${escapeHTML(subject.prerequisite?.en || "")}</textarea>
+        </label>
+        <label class="form-field">${T("admin_field_prerequisite_ar")}
+          <textarea name="prerequisite_ar" dir="rtl" rows="2" maxlength="6000">${escapeHTML(subject.prerequisite?.ar || "")}</textarea>
+        </label>
+      </div>`)}
+    ${group("examType", "admin_subject_resources_legend", `
+      <label class="form-field">${T("admin_field_exam_type")}
+        <select name="examType">${examTypeOptions(subject.examType || "")}</select>
+      </label>
+      <div class="admin-form__row" data-exam-resources-mount></div>`)}
+  `;
+}
+
+function readSharedCourseFields(fields, form) {
+  const details = {};
+  if (fields.has("share_courseUrl")) details.courseUrl = String(fields.get("courseUrl")).trim().replace(/^https?:/i, (scheme) => scheme.toLowerCase());
+  if (fields.has("share_requirementType")) details.requirementType = String(fields.get("requirementType"));
+  if (fields.has("share_prerequisite")) details.prerequisite = readBilingual(fields, "prerequisite");
+  if (fields.has("share_examType")) {
+    details.examType = String(fields.get("examType"));
+    details.examResources = readExamResources(form);
+  }
+  return details;
+}
+
+function openSharedDescription(subject) {
+  if (!canEditSharedDescription(subject)) return;
+  const key = courseGroupKey(subject);
+  const placements = allSubjects.filter((item) => courseGroupKey(item) === key);
+  const description = subject.sharedDescription || subject.description;
+  const wrap = document.createElement("div");
+  wrap.innerHTML = `
+    <p class="hint">${T("course_description_scope").replace("{count}", placements.length)}</p>
+    <form class="admin-form">
+      <div class="admin-form__row">
+        <label>${T("admin_field_name_en")}
+          <input name="name_en" value="${escapeHTML(subject.name?.en || "")}" required>
+        </label>
+        <label>${T("admin_field_name_ar")}
+          <input name="name_ar" dir="rtl" value="${escapeHTML(subject.name?.ar || "")}" required>
+        </label>
+        <label>${T("admin_field_code")}
+          <input name="code" value="${escapeHTML(subject.code || "")}" required>
+        </label>
+        <label>${T("admin_field_credit_hours")}
+          <input name="creditHours" type="number" value="${subject.creditHours}" min="0" max="12" required>
+        </label>
+      </div>
+      <div class="form-field">
+        <label for="shared-course-description-en">${T("admin_field_description_en")}</label>
+        <textarea id="shared-course-description-en" name="description_en" rows="4" maxlength="6000">${escapeHTML(description?.en || "")}</textarea>
+      </div>
+      <div class="form-field">
+        <label for="shared-course-description-ar">${T("admin_field_description_ar")}</label>
+        <textarea id="shared-course-description-ar" name="description_ar" dir="rtl" rows="4" maxlength="6000">${escapeHTML(description?.ar || "")}</textarea>
+      </div>
+      ${sharedCourseFields(subject)}
+      <div class="admin-form__actions">
+        <button type="button" class="btn btn--outline" data-cancel>${T("admin_cancel")}</button>
+        <button type="submit" class="btn btn--primary" data-submit>${T("admin_save")}</button>
+      </div>
+    </form>
+    <details class="admin-fieldset">
+      <summary>${T("course_edit_placement_details")}</summary>
+      <p class="hint">${T("course_placement_edit_hint")}</p>
+      ${can(profile, SECTION, ACTIONS.CREATE)
+        ? `<button type="button" class="btn btn--outline btn--sm" data-add-course-placement>${T("admin_link_subject_title")}</button>`
+        : ""}
+      <div class="course-placement-editor-list">
+        ${placements.map((placement) => `
+          <button type="button" class="btn btn--outline btn--sm" data-edit-placement="${escapeHTML(placement.id)}">
+            ${escapeHTML([
+              nameById(allMajors, placement.majorId),
+              placement.specializationId ? nameById(allSpecializations, placement.specializationId) : "",
+              nameById(allSemesters, placement.semesterId),
+              T(placement.active ? "admin_active" : "admin_inactive"),
+            ].filter(Boolean).join(" · "))}
+          </button>`).join("")}
+      </div>
+    </details>`;
+  wrap.querySelector("[data-cancel]").addEventListener("click", () => UI().closeModal());
+  const editor = wrap.querySelector("form");
+  wireExamResources(editor, subject);
+  for (const fieldset of editor.querySelectorAll("[data-shared-field]")) {
+    const checkbox = fieldset.querySelector("input[type=checkbox]");
+    checkbox.addEventListener("change", () => { fieldset.disabled = !checkbox.checked; });
+  }
+  wrap.querySelector("[data-add-course-placement]")?.addEventListener("click", () => {
+    if (!editor.querySelector("[data-submit]").disabled) openLinkForm(subject);
+  });
+  for (const button of wrap.querySelectorAll("[data-edit-placement]")) {
+    button.addEventListener("click", () => {
+      if (editor.querySelector("[data-submit]").disabled) return;
+      const placement = placements.find((item) => item.id === button.dataset.editPlacement);
+      openForm(placement);
+    });
+  }
+  editor.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector("[data-submit]");
+    if (button.disabled) return;
+    const restore = busy(button);
+    const fields = new FormData(form);
+    const next = readBilingual(fields, "description");
+    const definition = courseDefinition({
+      name: readBilingual(fields, "name"),
+      code: String(fields.get("code")).trim(),
+      creditHours: Number(fields.get("creditHours")),
+    });
+    if (!definition) {
+      restore();
+      UI().errorToast(T("admin_field_required"));
+      return;
+    }
+    const details = readSharedCourseFields(fields, form);
+    const urls = [details.courseUrl, ...Object.values(details.examResources || {}).flat().flatMap((value) => value.split("\n"))];
+    if (urls.some((url) => url && !/^https?:\/\/[^ ]+$/i.test(url))) {
+      restore();
+      UI().errorToast(T("course_shared_url_invalid"));
+      return;
+    }
+    try {
+      const revised = courseIdentity(definition) !== courseIdentity(subject) ? definition : undefined;
+      await saveSharedCourseDescription(
+        subject, next, revised, definition.code !== subject.code, details
+      );
+      await logAction({
+        action: "update",
+        section: SECTION,
+        entityId: subject.id,
+        entityLabel: subjectLabel(subject),
+        summary: T("course_edit_shared_description"),
+      });
+      UI().closeModal();
+      UI().successToast(T("admin_updated_success"));
+      await loadAll();
+    } catch (error) {
+      console.error("[ICC Admin] Shared course description failed:", error);
+      if (error.code === "course-description-changed") {
+        UI().closeModal();
+        UI().errorToast(T("course_description_changed"));
+        await loadAll();
+      } else {
+        UI().errorToast(T("admin_error_generic"));
+      }
+    } finally {
+      restore();
+    }
+  });
+  UI().openModal({ title: `${T("course_edit_shared_description")} · ${localName(subject)}`, bodyEl: wrap });
 }
 
 /** Toolbar cascade: major → specialization → year → semester. */
@@ -421,20 +649,21 @@ function examTypeOptions(selected) {
     .join("")}`;
 }
 
-function examResourceInputsHTML(subject, type) {
-  const labels = type === "midFinal"
-    ? ["admin_exam_link_mid", "admin_exam_link_final"]
-    : type === "firstSecondFinal"
-    ? ["admin_exam_link_first", "admin_exam_link_second", "admin_exam_link_final"]
-    : [];
-  const existing = subject.examResources?.[type] || [];
+const EXAM_LINK_LABELS = {
+  midFinal: ["admin_exam_link_mid", "admin_exam_link_final"],
+  firstSecondFinal: ["admin_exam_link_first", "admin_exam_link_second", "admin_exam_link_final"],
+};
+
+function examResourceInputsHTML(subject, type, labels) {
   const legacy = type === subject.examType && subject.examUrl ? [subject.examUrl] : [];
-  const values = existing.length ? existing : legacy;
+  const values = subject.examResources?.[type] ?? legacy;
   return labels.map((labelKey, index) => `
-    <div class="form-field">
-      <label>${T(labelKey)}</label>
-      <input type="url" name="examResource_${index}" value="${escapeHTML(values[index] || "")}" placeholder="https://...">
-    </div>`).join("");
+    <label class="form-field">
+      ${T(labelKey)}
+      <textarea data-exam-link maxlength="24000" rows="3"
+        placeholder="https://…">${escapeHTML(values[index] || "")}</textarea>
+      <span class="hint">${T("exam_one_url_per_line")}</span>
+    </label>`).join("");
 }
 
 /**
@@ -472,7 +701,7 @@ function prerequisitePickerHTML(subject, majorId) {
     </div>`;
 }
 
-function formHTML(subj) {
+function formHTML(subj, adding, lockedIdentity) {
   const s = subj || {};
   return `
     <form data-subject-form class="admin-form" novalidate>
@@ -503,15 +732,23 @@ function formHTML(subj) {
         <p class="hint">${T("course_semester_hint")}</p>
       </div>
 
+      ${adding ? `
+        <div class="course-additional-placements">
+          <div data-additional-placements></div>
+          <button type="button" class="btn btn--outline btn--sm" data-add-placement>${T("course_add_plan")}</button>
+        </div>` : ""}
+
+      ${lockedIdentity ? `<p class="hint">${T("course_identity_inherited")}</p>` : ""}
+      ${Object.keys(s.planDetails || {}).length ? `<p class="hint">${T("course_local_fields_hint")}</p>` : ""}
       <div class="admin-form__row">
         <div class="form-field" data-field="name_en">
           <label>${T("admin_field_name_en")} *</label>
-          <input type="text" name="name_en" value="${escapeHTML(s.name?.en || "")}" required>
+          <input type="text" name="name_en" value="${escapeHTML(s.name?.en || "")}" required${lockedIdentity ? " readonly" : ""}>
           <p class="form-field__error">${T("admin_field_required")}</p>
         </div>
         <div class="form-field" data-field="name_ar">
           <label>${T("admin_field_name_ar")} *</label>
-          <input type="text" name="name_ar" dir="rtl" value="${escapeHTML(s.name?.ar || "")}" required>
+          <input type="text" name="name_ar" dir="rtl" value="${escapeHTML(s.name?.ar || "")}" required${lockedIdentity ? " readonly" : ""}>
           <p class="form-field__error">${T("admin_field_required")}</p>
         </div>
       </div>
@@ -519,12 +756,12 @@ function formHTML(subj) {
       <div class="admin-form__row">
         <div class="form-field" data-field="code">
           <label>${T("admin_field_code")} *</label>
-          <input type="text" name="code" value="${escapeHTML(s.code || "")}" required>
+          <input type="text" name="code" value="${escapeHTML(s.code || "")}" required${lockedIdentity ? " readonly" : ""}>
           <p class="form-field__error">${T("admin_field_required")}</p>
         </div>
         <div class="form-field" data-field="creditHours">
           <label>${T("admin_field_credit_hours")} *</label>
-          <input type="number" name="creditHours" min="0" max="12" step="1" value="${s.creditHours ?? ""}" required>
+          <input type="number" name="creditHours" min="0" max="12" step="1" value="${s.creditHours ?? ""}" required${lockedIdentity ? " readonly" : ""}>
           <p class="form-field__error">${T("admin_field_required")}</p>
         </div>
       </div>
@@ -552,7 +789,7 @@ function formHTML(subj) {
         <p class="hint">${T("prereq_text_hint")}</p>
       </fieldset>
 
-      <div class="admin-form__row">
+      ${s.sharedDescription ? `<p class="hint">${T("course_description_inherited")}</p>` : `<div class="admin-form__row">
         <div class="form-field">
           <label>${T("admin_field_description_en")}</label>
           <textarea name="description_en" rows="3">${escapeHTML(s.description?.en || "")}</textarea>
@@ -561,7 +798,7 @@ function formHTML(subj) {
           <label>${T("admin_field_description_ar")}</label>
           <textarea name="description_ar" dir="rtl" rows="3">${escapeHTML(s.description?.ar || "")}</textarea>
         </div>
-      </div>
+      </div>`}
 
       <div class="form-field">
         <label>${T("admin_field_course_url")}</label>
@@ -666,9 +903,31 @@ function wireExamResources(form, subj) {
   const select = form.querySelector("[name=examType]");
   const mount = form.querySelector("[data-exam-resources-mount]");
   if (!select || !mount) return;
-  const render = () => { mount.innerHTML = examResourceInputsHTML(subj, select.value); };
-  select.addEventListener("change", render);
-  render();
+  mount.classList.remove("admin-form__row");
+  mount.innerHTML = Object.entries(EXAM_LINK_LABELS).map(([type, labels]) => `
+    <div class="admin-form__row" data-exam-layout="${type}">
+      ${examResourceInputsHTML(subj, type, labels)}
+    </div>`).join("");
+  const layouts = [...mount.querySelectorAll("[data-exam-layout]")];
+  const showSelected = () => {
+    for (const layout of layouts) {
+      const selected = layout.dataset.examLayout === select.value;
+      layout.hidden = !selected;
+      for (const input of layout.querySelectorAll("[data-exam-link]")) input.disabled = !selected;
+    }
+  };
+  select.addEventListener("change", showSelected);
+  showSelected();
+}
+
+function readExamResources(form) {
+  return Object.fromEntries(Object.keys(EXAM_LINK_LABELS).map((type) => [
+    type,
+    [...form.querySelectorAll(`[data-exam-layout="${type}"] [data-exam-link]`)]
+      .map((input) => [...new Set(input.value.split(/\r?\n/).map((url) =>
+        url.trim().replace(/^https?:/i, (scheme) => scheme.toLowerCase())
+      ).filter(Boolean))].join("\n")),
+  ]));
 }
 
 function readForm(form) {
@@ -689,10 +948,7 @@ function readForm(form) {
     description: readBilingual(fd, "description"),
     courseUrl: (fd.get("courseUrl") || "").toString().trim(),
     examType: (fd.get("examType") || "").toString(),
-    examResources: {
-      midFinal: [0, 1].map((index) => (fd.get(`examResource_${index}`) || "").toString().trim()),
-      firstSecondFinal: [0, 1, 2].map((index) => (fd.get(`examResource_${index}`) || "").toString().trim()),
-    },
+    examResources: readExamResources(form),
     displayOrder: Number(fd.get("displayOrder")) || 0,
     active: fd.get("active") === "on",
   };
@@ -768,16 +1024,83 @@ function validate(form, data, editing) {
     return false;
   }
 
-  // --- Duplicate course code within a major --------------------------
-  const clash = allSubjects.some(
-    (s) =>
-      s.id !== editingId &&
-      s.majorId === data.majorId &&
-      (s.code || "").toLowerCase() === data.code.toLowerCase()
-  );
-  if (clash) return fieldError(form, "code", "err_code_duplicate");
+  if (hasPlacement(data, editingId)) return fieldError(form, "code", "err_course_placement_duplicate");
 
   return true;
+}
+
+function hasPlacement(target, exceptId) {
+  return allSubjects.some((subject) =>
+    subject.id !== exceptId &&
+    subject.majorId === target.majorId &&
+    (subject.specializationId || "") === (target.specializationId || "") &&
+    subject.semesterId === target.semesterId &&
+    subject.code?.trim().toLowerCase() === target.code?.trim().toLowerCase()
+  );
+}
+
+function wireAdditionalPlacements(form) {
+  const mount = form.querySelector("[data-additional-placements]");
+  form.querySelector("[data-add-placement]").addEventListener("click", () => {
+    const placement = document.createElement("fieldset");
+    placement.className = "admin-fieldset course-placement-fields";
+    placement.dataset.planPlacement = "";
+    placement.innerHTML = `
+      <legend>${T("course_additional_plan")}</legend>
+      <div class="admin-form__row">
+        <label class="form-field">${T("admin_field_major")}
+          <select data-major-select>${optionsHTML(allMajors, "", "—")}</select>
+        </label>
+        <label class="form-field">${T("admin_field_specialization")}
+          <select data-specialization-select></select>
+        </label>
+        <label class="form-field">${T("admin_field_academic_year")}
+          <select data-year-select></select>
+        </label>
+        <label class="form-field">${T("admin_field_semester")}
+          <select data-semester-select></select>
+        </label>
+      </div>
+      <button type="button" class="btn btn--ghost btn--sm" data-remove-placement>${T("course_remove_plan")}</button>`;
+    mount.appendChild(placement);
+    wireCascade(placement, null);
+    placement.querySelector("[data-major-select]").focus();
+    placement.querySelector("[data-remove-placement]").addEventListener("click", () => {
+      placement.remove();
+      form.querySelector("[data-add-placement]").focus();
+    });
+  });
+}
+
+function readAdditionalPlacements(form, course) {
+  const keyOf = ({ majorId, specializationId, semesterId }) =>
+    JSON.stringify([majorId, specializationId || "", semesterId]);
+  const selected = new Set([keyOf(course)]);
+  const placements = [{}];
+  for (const fields of form.querySelectorAll("[data-plan-placement]")) {
+    const placement = {
+      majorId: fields.querySelector("[data-major-select]").value,
+      specializationId: fields.querySelector("[data-specialization-select]").value,
+      academicYearId: fields.querySelector("[data-year-select]").value,
+      semesterId: fields.querySelector("[data-semester-select]").value,
+      prerequisiteIds: [],
+    };
+    const semesters = semestersFor(placement.majorId, placement.specializationId, placement.academicYearId);
+    if (!semesters.some((semester) => semester.id === placement.semesterId)) {
+      UI().errorToast(T("course_select_plan_semester"));
+      fields.querySelector(placement.majorId ? "[data-semester-select]" : "[data-major-select]").focus();
+      return null;
+    }
+    const key = keyOf(placement);
+    if (selected.has(key) || hasPlacement({ ...course, ...placement })) {
+      UI().errorToast(T("err_course_placement_duplicate"));
+      fields.querySelector("[data-semester-select]").focus();
+      return null;
+    }
+    selected.add(key);
+    placements.push(placement);
+  }
+  return placements;
 }
 
 function openForm(subj, preset = {}) {
@@ -786,18 +1109,35 @@ function openForm(subj, preset = {}) {
     return;
   }
 
-  const seed = subj || { majorId: preset.majorId || "", semesterId: preset.semesterId || "" };
+  const seed = subj
+    ? { ...subj, ...subj.planDetails }
+    : { majorId: preset.majorId || "", semesterId: preset.semesterId || "" };
   const wrap = document.createElement("div");
-  wrap.innerHTML = formHTML(seed);
+  const lockedIdentity = !!subj && (
+    !!subj.sharedDescription?.definition ||
+    allSubjects.some((item) => item.id !== subj.id && courseGroupKey(item) === courseGroupKey(subj))
+  );
+  wrap.innerHTML = formHTML(seed, !subj, lockedIdentity);
   const form = wrap.querySelector("[data-subject-form]");
   wireCascade(form, seed);
   wireExamResources(form, seed);
+  if (!subj) wireAdditionalPlacements(form);
   wrap.querySelector("[data-cancel]").addEventListener("click", () => UI().closeModal());
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
+    if (form.querySelector("[data-submit]").disabled) return;
     const data = readForm(form);
+    if (subj?.sharedDescription) data.description = subj.description || { en: "", ar: "" };
     if (!validate(form, data, subj)) return;
+    if (Object.values(data.examResources).flat().some((value) =>
+      value.split("\n").some((url) => url && !/^https?:\/\/\S+$/.test(url))
+    )) {
+      UI().errorToast(T("course_shared_url_invalid"));
+      return;
+    }
+    const placements = subj ? null : readAdditionalPlacements(form, data);
+    if (!subj && !placements) return;
 
     if (data.active && !can(profile, SECTION, ACTIONS.PUBLISH)) {
       data.active = false;
@@ -807,25 +1147,31 @@ function openForm(subj, preset = {}) {
     const restore = busy(wrap.querySelector("[data-submit]"));
     try {
       if (subj?.id) {
-        await updateSubject(subj.id, data);
+        const { name, code, creditHours, ...planData } = data;
+        const courseId = await updateSubject(subj.id, lockedIdentity ? planData : data);
         await logAction({
           action: "update",
           section: SECTION,
           entityId: subj.id,
           entityLabel: data.name.en || subj.id,
           before: subj,
-          after: { ...subj, ...data },
+          after: { ...subj, ...data, ...(courseId ? { courseId } : {}) },
         });
         UI().successToast(T("admin_updated_success"));
       } else {
-        const newId = await createSubject(data);
-        await logAction({
+        const identity = courseIdentity(data);
+        const shareDescription = placements.length > 1 &&
+          canEditSharedDescription(data) &&
+          !!(data.description.en || data.description.ar) &&
+          !allSubjects.some((subject) => courseIdentity(subject) === identity);
+        const ids = await createSubjectPlacements(data, placements, { shareDescription });
+        await Promise.all(ids.map((id, index) => logAction({
           action: "create",
           section: SECTION,
-          entityId: newId,
-          entityLabel: data.name.en || newId,
-          after: data,
-        });
+          entityId: id,
+          entityLabel: data.name.en || id,
+          after: { ...data, ...placements[index] },
+        })));
         UI().successToast(T("admin_created_success"));
       }
       UI().closeModal();
@@ -845,14 +1191,14 @@ function openForm(subj, preset = {}) {
 }
 
 /* ==================================================================== */
-/* Duplicate                                                            */
+/* Add to a plan                                                        */
 /* ==================================================================== */
 
-function openDuplicateForm(subj) {
+function openLinkForm(subj) {
   const wrap = document.createElement("div");
   wrap.innerHTML = `
-    <p class="hint">${T("admin_duplicate_target_hint")}</p>
-    <form data-dup-form class="admin-form" novalidate>
+    <p class="hint">${T("admin_link_subject_hint")}</p>
+    <form data-link-form class="admin-form" novalidate>
       <div class="form-field">
         <label>${T("admin_field_major")}</label>
         <select data-major-select name="majorId">${optionsHTML(allMajors, subj.majorId, null)}</select>
@@ -873,11 +1219,11 @@ function openDuplicateForm(subj) {
       </div>
       <div class="admin-form__actions">
         <button type="button" class="btn btn--outline" data-cancel>${T("admin_cancel")}</button>
-        <button type="submit" class="btn btn--primary" data-submit>${T("admin_duplicate")}</button>
+        <button type="submit" class="btn btn--primary" data-submit>${T("admin_link_subject_action")}</button>
       </div>
     </form>`;
 
-  const form = wrap.querySelector("[data-dup-form]");
+  const form = wrap.querySelector("[data-link-form]");
   wireCascade(form, subj);
   wrap.querySelector("[data-cancel]").addEventListener("click", () => UI().closeModal());
 
@@ -885,32 +1231,38 @@ function openDuplicateForm(subj) {
     e.preventDefault();
     const majorId = form.querySelector("[data-major-select]").value;
     const semesterId = form.querySelector("[data-semester-select]").value;
-    if (!majorId || !semesterId) {
+    const { specializationId, academicYearId } = form.elements;
+    const semesters = semestersFor(majorId, specializationId.value, academicYearId.value);
+    if (!semesters.some((semester) => semester.id === semesterId)) {
       UI().errorToast(T("admin_field_required"));
       return;
     }
 
+    const base = subj.baseCourseDefinition || subj;
     const copy = {
       majorId,
       specializationId: form.querySelector("[data-specialization-select]").value || "",
       academicYearId: form.querySelector("[data-year-select]").value || "",
       semesterId,
-      name: { en: `${subj.name?.en || ""} (Copy)`, ar: `${subj.name?.ar || ""} (نسخة)` },
-      code: `${subj.code || ""}-COPY`,
-      creditHours: subj.creditHours || 0,
+      name: { en: base.name?.en || "", ar: base.name?.ar || "" },
+      code: base.code || "",
+      ...(subj.courseId ? { linkedCourseId: subj.courseId } : {}),
+      creditHours: base.creditHours || 0,
       requirementType: subj.requirementType || "",
       prerequisite: { en: subj.prerequisite?.en || "", ar: subj.prerequisite?.ar || "" },
-      // Structured prerequisites are carried over only when the copy stays
-      // inside the same major; across majors those ids would point at
-      // courses the new major's students never take.
+      // References are specific to the source placement.
       prerequisiteIds: majorId === subj.majorId ? prereqIdsOf(subj) : [],
       description: { en: subj.description?.en || "", ar: subj.description?.ar || "" },
       courseUrl: subj.courseUrl || "",
       displayOrder: (subj.displayOrder ?? 0) + 1,
-      // A copy always lands inactive: it has a placeholder name and code
-      // that nobody wants on the public site by accident.
+      // Review the placement-specific details before publishing.
       active: false,
     };
+
+    if (hasPlacement({ ...copy, code: subj.code })) {
+      UI().errorToast(T("err_course_placement_duplicate"));
+      return;
+    }
 
     const restore = busy(wrap.querySelector("[data-submit]"));
     try {
@@ -920,10 +1272,10 @@ function openDuplicateForm(subj) {
         section: SECTION,
         entityId: copyId,
         entityLabel: copy.name.en || copyId,
-        summary: `Duplicated from "${subj.name?.en || subj.id}"`,
+        summary: `Linked from "${subj.name?.en || subj.id}"`,
         after: copy,
       });
-      UI().successToast(T("admin_duplicated_success"));
+      UI().successToast(T("admin_link_subject_success"));
       UI().closeModal();
       await loadAll();
     } catch (err) {
@@ -934,7 +1286,7 @@ function openDuplicateForm(subj) {
     }
   });
 
-  UI().openModal({ title: T("admin_duplicate_subject_title"), bodyEl: wrap });
+  UI().openModal({ title: T("admin_link_subject_title"), bodyEl: wrap });
 }
 
 /* ==================================================================== */
@@ -1088,7 +1440,16 @@ function wireTable() {
 
     switch (btn.getAttribute("data-action")) {
       case "edit": openForm(subj); break;
-      case "duplicate": openDuplicateForm(subj); break;
+      case "description": openSharedDescription(subj); break;
+      case "expand-course": {
+        const key = courseGroupKey(subj);
+        if (expandedCourses.has(key)) expandedCourses.delete(key);
+        else expandedCourses.add(key);
+        render();
+        document.querySelector(`.course-group-row[data-id="${CSS.escape(id)}"] [data-action="expand-course"]`)?.focus();
+        break;
+      }
+      case "link": openLinkForm(subj); break;
       case "delete": handleDelete(subj); break;
       case "toggle": handleToggle(subj); break;
       case "up": handleMove(subj, "up"); break;

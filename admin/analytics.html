@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Analytics — ICC Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="../assets/images/icc-logo-icon.png?v=icc-2026">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="../css/icons.css">
+<link rel="stylesheet" href="../css/components.css">
+<link rel="stylesheet" href="../css/responsive.css">
+<link rel="stylesheet" href="../css/admin.css">
+<link rel="stylesheet" href="../css/analytics.css?v=charts-1">
+</head>
+<body class="admin-body" data-page="admin-analytics">
+
+<!-- The standard admin guard checks access before rendering the dashboard. -->
+<div class="admin-gate" data-admin-gate>
+  <div class="admin-gate__spinner" aria-hidden="true"></div>
+  <p data-i18n="admin_checking_access">Checking your access…</p>
+</div>
+
+<div class="admin-shell" data-admin-shell style="visibility:hidden;">
+
+  <aside class="admin-sidebar" id="adminSidebar" data-admin-sidebar>
+    <a href="index.html" class="admin-sidebar__brand">
+      <img src="../assets/images/icc-logo-icon.png?v=icc-2026" alt="ICC">
+      <span data-i18n="admin_panel_label">Admin Panel</span>
+    </a>
+
+    <nav class="admin-nav" data-admin-nav aria-label="Admin">
+      <!-- Rendered by js/admin/admin-nav.js from the signed-in user's
+           permissions. A Super Admin sees every section; an Admin sees
+           only what they are authorized to manage. -->
+    </nav>
+
+    <div class="admin-sidebar__foot">
+      <div class="lang-switch" role="group" aria-label="Language" style="margin-bottom:12px;">
+        <button type="button" data-lang-btn="en">EN</button>
+        <button type="button" data-lang-btn="ar">AR</button>
+      </div>
+      <div class="admin-sidebar__user">
+        <strong data-admin-user-name>—</strong>
+        <span data-admin-user-email></span>
+        <span class="badge" data-admin-role-badge></span>
+      </div>
+      <button type="button" class="admin-sidebar__signout" data-admin-signout data-i18n="admin_sign_out">Sign out</button>
+      <a href="../index.html" class="admin-sidebar__signout admin-sidebar__back">
+        <svg class="icon icon--sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" data-icon-flip="true" aria-hidden="true" focusable="false"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+        <span data-i18n="admin_back_to_site">Back to the public site</span>
+      </a>
+    </div>
+  </aside>
+
+  <main class="admin-main">
+    <div class="admin-topbar">
+      <button type="button" class="admin-burger" data-admin-burger aria-expanded="false" aria-controls="adminSidebar"
+                data-i18n-attr="aria-label:nav_menu_open" aria-label="Open menu">
+        <svg class="icon icon--lg admin-burger__icon admin-burger__icon--open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        <svg class="icon icon--lg admin-burger__icon admin-burger__icon--close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <div>
+        <h1 data-i18n="perm_analytics">Analytics</h1>
+        <p data-i18n="analytics_intro">Published content, resource coverage, and recorded administrator activity.</p>
+      </div>
+    </div>
+    <div class="admin-content">
+      <section class="admin-panel" aria-labelledby="traffic-title">
+        <div class="admin-panel__body">
+          <h2 id="traffic-title" data-i18n="analytics_website">Website traffic and resources</h2>
+          <p data-i18n="analytics_website_intro">Read historical Google Analytics reports using a Google account with access to the ICC property.</p>
+          <div class="admin-toolbar">
+            <label><span data-i18n="analytics_range">Date range</span>
+              <select data-traffic-range><option value="7">7</option><option value="30" selected>30</option><option value="90">90</option><option value="365">365</option></select>
+            </label>
+            <button type="button" class="btn btn--primary" data-traffic-connect data-i18n="analytics_connect">Connect Google Analytics</button>
+            <button type="button" class="btn btn--outline" data-traffic-export disabled data-i18n="analytics_csv">Export CSV</button>
+          </div>
+          <p data-traffic-status role="status"></p>
+          <div class="analytics-dashboard" data-traffic-report></div>
+        </div>
+      </section>
+      <section class="admin-panel">
+        <div class="admin-panel__body">
+          <h2 data-i18n="analytics_now">Published content</h2>
+          <div data-analytics-inventory aria-live="polite"></div>
+        </div>
+      </section>
+      <section class="admin-panel">
+        <div class="admin-panel__body">
+          <h2 data-i18n="analytics_history">Administrator activity</h2>
+          <div data-analytics-controls hidden>
+            <label><span data-i18n="analytics_range">Date range</span>
+              <select data-analytics-range><option value="7">7</option><option value="30" selected>30</option><option value="90">90</option><option value="365">365</option><option value="0">∞</option></select>
+            </label>
+            <button type="button" class="btn btn--outline" data-analytics-csv disabled data-i18n="analytics_csv">Export CSV</button>
+          </div>
+          <div data-analytics-history aria-live="polite"></div>
+        </div>
+      </section>
+      <p><a class="btn btn--outline" href="https://console.firebase.google.com/project/icc-admins/analytics" target="_blank" rel="noopener noreferrer" data-i18n="analytics_traffic">Open visitor reports in Firebase</a></p>
+    </div>
+  </main>
+
+</div>
+
+<script type="module" src="../js/icons.js"></script>
+<script src="../js/language.js?v=traffic-1" defer></script>
+<script src="../js/admin/admin-ui.js" defer></script>
+<script type="module" src="../js/admin/analytics-admin.js?v=read-budget-1"></script>
+</body>
+</html>

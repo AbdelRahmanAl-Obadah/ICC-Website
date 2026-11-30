@@ -27,12 +27,13 @@
  * ------------------------------------------------------------------------
  */
 
+import { courseGroupKey } from "./course-catalog.js?v=shared-courses-2";
 import {
   getActiveMajors,
   getActiveSubjects,
   getRequirements,
   FirestoreNotConfiguredError,
-} from "./firestore.js";
+} from "./public-data.js?v=read-budget-1";
 
 /* ==========================================================================
    DATA LAYER — index build + matching. Exported so it can be reused by
@@ -104,9 +105,15 @@ export async function runSearch(queryText, filter = "all") {
     out.majors = majors.filter((m) => anyIncludes(majorHaystack(m), needle));
   }
   if (filter === "all" || filter === "subjects") {
-    out.subjects = subjects
-      .filter((s) => anyIncludes(subjectHaystack(s), needle))
-      .map((s) => ({ ...s, major: majorsById.get(s.majorId) || null }));
+    const matches = new Map();
+    for (const subject of subjects) {
+      if (!anyIncludes(subjectHaystack(subject), needle)) continue;
+      const identity = courseGroupKey(subject);
+      if (!matches.has(identity)) matches.set(identity, { ...subject, majors: new Map() });
+      const major = majorsById.get(subject.majorId);
+      if (major) matches.get(identity).majors.set(major.id, major);
+    }
+    out.subjects = [...matches.values()];
   }
   if (filter === "all" || filter === "requirements") {
     out.requirements = requirements.filter((r) => anyIncludes(requirementHaystack(r), needle));
@@ -160,13 +167,12 @@ function majorResultHTML(m, lang, t) {
 
 function subjectResultHTML(s, lang, t) {
   const name = escapeHTML(s.name?.[lang] || s.name?.en || s.code || s.id);
-  const majorName = s.major ? escapeHTML(s.major.name?.[lang] || s.major.name?.en || "") : "";
-  const meta = [s.code, s.creditHours != null ? `${s.creditHours} ${t("credit_hours", lang)}` : null, majorName]
+  const majorNames = [...s.majors.values()].map((major) => major.name?.[lang] || major.name?.en);
+  const meta = [s.code, s.creditHours != null ? `${s.creditHours} ${t("credit_hours", lang)}` : null, ...majorNames]
     .filter(Boolean)
+    .map(escapeHTML)
     .join(" · ");
-  const href = s.code
-    ? `subject.html?code=${encodeURIComponent(s.code)}`
-    : `subject.html?id=${encodeURIComponent(s.id)}`;
+  const href = `subject.html?id=${encodeURIComponent(s.id)}`;
   return `
     <a class="search-result" href="${href}">
       <div>
