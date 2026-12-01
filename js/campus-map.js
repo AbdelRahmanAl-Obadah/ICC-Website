@@ -1,3 +1,4 @@
+import { walkingRoute } from "./campus-walking.js?v=1";
 import { defaults, defaultLabels } from "./campus-map-defaults.js";
 import { normalizeCampus, mapArtwork, youtubeId, examsWithBaseline } from "./campus-map-config.js";
 
@@ -267,37 +268,6 @@ const config = normalizeCampus(published);
     }));
   }
 
-  const nodes = {
-    g:[767,583],w:[458,583],farw:[114,583],e:[1218,583],fare:[1470,583],
-    sw:[620,583],se:[912,583],nw:[620,187],ne:[912,187],top:[1377,187],
-    n:[753,187],cw:[620,393],ce:[912,395],wp:[114,520],ep:[1045,422],stadium:[1328,187]
-  };
-  const edgePairs = [["farw","w"],["farw","wp"],["w","sw"],["sw","g"],["g","se"],
-    ["se","e"],["e","fare"],["sw","cw"],["cw","nw"],["nw","n"],["n","ne"],
-    ["ne","ce"],["ce","se"],["ce","ep"],["ne","stadium"],["stadium","top"]];
-  function shortest(from,to) {
-    const pending = new Set(Object.keys(nodes));
-    const distances = new Map([[from,0]]);
-    const cameFrom = new Map();
-    const distance = key => distances.get(key) ?? Infinity;
-    while (pending.size) {
-      const current = [...pending].reduce((a,b) => distance(a) <= distance(b) ? a : b);
-      pending.delete(current);
-      if (current === to) break;
-      for (const [a,b] of edgePairs) {
-        const next = a === current ? b : b === current ? a : null;
-        if (!pending.has(next)) continue;
-        const candidate = distance(current) + Math.hypot(nodes[current][0]-nodes[next][0],nodes[current][1]-nodes[next][1]);
-        if (candidate >= distance(next)) continue;
-        distances.set(next,candidate);
-        cameFrom.set(next,current);
-      }
-    }
-    const path = [to];
-    while (cameFrom.has(path[0])) path.unshift(cameFrom.get(path[0]));
-    return path.map(key => nodes[key]);
-  }
-
   function svgItem(tag, attributes) {
     const element = document.createElementNS(svgNS, tag);
     for (const [key,value] of Object.entries(attributes)) element.setAttribute(key,value);
@@ -313,21 +283,26 @@ const config = normalizeCampus(published);
       status.textContent = t("same");
       return;
     }
-    const path = shortest(from.node,to.node);
-    const line = (positions, color, width, dash) => svgItem("polyline", {
-      points:positions.join(" "), stroke:color, "stroke-width":width, "stroke-dasharray":dash || "none"
-    });
-    const nearbyMedical = from.cat === "medical" && to.cat === "medical" && from.code && to.code &&
-      Math.hypot(from.x-to.x,from.y-to.y) <= 110;
-    if (nearbyMedical) {
-      const middleY = (from.y+to.y)/2;
-      const local = [[from.x,from.y],[from.x,middleY],[to.x,middleY],[to.x,to.y]];
-      routeLayer.append(line(local,"white",12),line(local,"#07559d",7,"12 10"));
-    } else {
-      routeLayer.append(line(path,"white",15),line(path,"#07559d",9),
-        line([[from.x,from.y],path[0]],"#07559d",7,"12 10"),line([path.at(-1),[to.x,to.y]],"#07559d",7,"12 10"));
+    const walk=walkingRoute(from,to,lang());
+    const ar=lang()==="ar";
+    if(!walk){
+      status.textContent=ar?"ما في مسار مرسوم بين هالنقطتين.":"No mapped route connects these points.";
+      return;
     }
-    status.textContent = t("approximate") + " · " + name(from) + " → " + name(to);
+    const line=(color,width)=>svgItem("polyline",{
+      points:walk.points.join(" "),stroke:color,"stroke-width":width
+    });
+    if(walk.points.length>1) routeLayer.append(line("white",14),line("#07559d",8));
+    for(const [x,y] of [walk.points[0],walk.points.at(-1)]) {
+      routeLayer.append(svgItem("circle",{cx:x,cy:y,r:6,fill:"#07559d",stroke:"#fff","stroke-width":2}));
+    }
+    status.textContent=walk.points.length===1
+      ? (ar?"المبنيان يستخدمان نفس المدخل التقريبي: ":"Both places use the same approximate approach: ")+walk.destination
+      : walk.origin+" → "+walk.destination;
+    const note=document.createElement("small");
+    note.className="campus-walk-note";
+    note.textContent=ar?"الخط بين نقاط الوصول تقريبًا. اتّبع اللوحات للمشي من الطريق إلى مدخل المبنى.":"The line connects approximate access points. Follow signs from the road to the building entrance.";
+    status.append(note);
   }
 
   const examSearch = $("examSearch");

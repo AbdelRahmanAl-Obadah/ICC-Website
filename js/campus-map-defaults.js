@@ -1886,6 +1886,7 @@ export const defaults = {
   ]
 };
 export const defaultLabels = {
+    accessMap:["University accessibility map","خريطة الوصول الرسمية لذوي الإعاقة"],
     eyebrow:["Campus map","خريطة الحرم"],
     title:["Find your way around JUST.","خريطتك للوصول إلى مرافق الجامعة"],
     intro:["Find a building by its code or name, tap it for details, and plan a route across campus.","ابحث برمز المبنى أو اسمه، اضغط عليه للتفاصيل، وحدّد مسارك داخل الحرم."],
