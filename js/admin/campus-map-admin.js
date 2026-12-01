@@ -1,7 +1,7 @@
 import { protectAdminPage } from "./admin-guard.js";
 import { can } from "../permissions.js";
 import { defaults,defaultLabels } from "../campus-map-defaults.js";
-import { normalizeCampus,mapArtwork,zones,placeGroups } from "../campus-map-config.js";
+import { normalizeCampus,mapArtwork,zones,placeGroups,examsWithBaseline } from "../campus-map-config.js";
 import { loadCampusRecord,writeCampus } from "../campus-map-storage.js";
 
 const $=id=>document.getElementById(id);
@@ -20,6 +20,7 @@ const ui = {
  cat:["Zone","المنطقة"],group:["Place type","نوع المكان"],x:["Map X (0–1536)","إحداثي X (0–1536)"],
  y:["Map Y (0–769)","إحداثي Y (0–769)"],aliases:["Search aliases, separated by commas","أسماء البحث البديلة، مفصولة بفاصلة"],
  node:["Route access point","نقطة الاتصال بالمسار"],kind:["Link type","نوع الرابط"],url:["HTTPS link","رابط HTTPS"],
+ location:["Location","الموقع"],capacity:["Capacity","السعة"],phone:["Phone","رقم الهاتف"],info:["Details only","تفاصيل فقط"],
  loc:["Linked place","المكان المرتبط"],officialCode:["Official code","الرمز الرسمي"],
  official:["Show official-map badge","إظهار علامة الخريطة الرسمية"],hall:["Compact hall marker","علامة مدرج صغيرة"],
  none:["None","بدون"],saving:["Saving…","جارٍ الحفظ…"],
@@ -72,8 +73,8 @@ function renderDetails(){
   const base=["en","ar","code"].map(k=>editField(row,k));
   base.push(editField(row,"cat",{choices:zones.map(z=>[z,t(z)])}));
   if(kind==="exams"){
-    base.push(editField(row,"kind",{choices:[["video",t("examVideos")],["maps",t("examMaps")]]}),
-      editField(row,"url",{type:"url"}),editField(row,"loc",{choices:[["",t("none")],...state.places.map(p=>[p.id,p[lang()?"ar":"en"]||p.id])]}));
+    base.push(editField(row,"kind",{choices:[["video",t("examVideos")],["maps",t("examMaps")],["info",t("info")]]}),
+      editField(row,"url",{type:"url"}),editField(row,"location"),editField(row,"capacity",{type:"number",limits:[0,100000]}),editField(row,"phone"),editField(row,"loc",{choices:[["",t("none")],...state.places.map(p=>[p.id,p[lang()?"ar":"en"]||p.id])]}));
   } else {
     base.push(editField(row,"group",{choices:[["",t("none")],...placeGroups.map(g=>[g,t(g)])]}),
       editField(row,"x",{type:"number",limits:[0,1536]}),editField(row,"y",{type:"number",limits:[0,769]}),
@@ -110,7 +111,7 @@ function act(delta){
   renderRecords(row.id);
 }
 function values(){
-  const input={...state,drawing:controls.Drawing.value.trim(),showRoute:controls.ShowRoute.checked,showExams:controls.ShowExams.checked};
+  const input={...state,examTableVersion:1,drawing:controls.Drawing.value.trim(),showRoute:controls.ShowRoute.checked,showExams:controls.ShowExams.checked};
   if(input.drawing) mapArtwork(input.drawing);
   const normalized=normalizeCampus(input);
   if(input.drawing&&!normalized.drawing) throw new Error("SVG is too large.");
@@ -150,7 +151,7 @@ function wire(){
   controls.Record.addEventListener("change",renderDetails);
   controls.Add.addEventListener("click",()=>{
     const row={id:"campus-"+crypto.randomUUID(),en:"",ar:"",cat:"central"};
-    if(controls.Collection.value==="exams") row.kind="maps";
+    if(controls.Collection.value==="exams") row.kind="info";
     collection().push(row);
     setStatus();
     renderRecords(row.id);
@@ -189,7 +190,7 @@ document.addEventListener("DOMContentLoaded",()=>{
       const config=await loadCampusRecord();
       revision=config.revision||0;
       const saved=normalizeCampus(config.draft||config.published);
-      state={places:structuredClone(saved.places||defaults.places),exams:structuredClone(saved.exams||defaults.exams),labels:saved.labels||{}};
+      state={places:structuredClone(saved.places||defaults.places),exams:structuredClone(examsWithBaseline(saved,defaults.exams)),labels:saved.labels||{}};
       editable=can(profile,"content","edit")&&can(profile,"content","publish");
       controls.ShowRoute.checked=saved.showRoute!==false;
       controls.ShowExams.checked=saved.showExams!==false;

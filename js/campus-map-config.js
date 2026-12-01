@@ -55,8 +55,12 @@ function place(raw) {
 function exam(raw) {
   const item=base(raw);
   const url=mediaUrl(raw?.url);
-  if(!item||!url||!["maps","video"].includes(raw.kind)||raw.kind==="video"&&!youtubeId(url)) return null;
-  Object.assign(item,{url,kind:raw.kind});
+  if(!item||!["maps","video","info"].includes(raw.kind)||(raw.kind!=="info"&&!url)||raw.kind==="video"&&!youtubeId(url)) return null;
+  item.kind=raw.kind;
+  if(raw.kind!=="info") item.url=url;
+  if(str(raw.location,350)) item.location=str(raw.location,350);
+  if(Number.isInteger(raw.capacity)&&raw.capacity>=0&&raw.capacity<=100000) item.capacity=raw.capacity;
+  if(str(raw.phone,40)) item.phone=str(raw.phone,40);
   if(str(raw.code,40)) item.code=str(raw.code,40);
   if(idPattern.test(raw.loc||"")) item.loc=raw.loc;
   return item;
@@ -64,6 +68,7 @@ function exam(raw) {
 export function normalizeCampus(raw={}) {
   raw=raw&&typeof raw==="object"?raw:{};
   const out={};
+  if(raw.examTableVersion===1) out.examTableVersion=1;
   const places=unique(raw.places,place,400);
   const exams=unique(raw.exams,exam,300);
   if(places) out.places=places;
@@ -110,4 +115,16 @@ export function mapArtwork(markup, documentRoot=document) {
     return result;
   }
   return Array.from(source.documentElement.childNodes,copy).filter(Boolean);
+}
+
+export function examsWithBaseline(config,defaults) {
+  if(!config.exams) return defaults;
+  if(config.examTableVersion===1) return config.exams;
+  const records=new Map(config.exams.map(row=>[row.id,row]));
+  const imported=defaults.filter(row=>row.location).map(row=>{
+    const current=records.get(row.id);
+    records.delete(row.id);
+    return current ? {...row,...current,cat:row.cat,...(row.loc?{loc:row.loc}:{})} : row;
+  });
+  return [...imported,...records.values()];
 }

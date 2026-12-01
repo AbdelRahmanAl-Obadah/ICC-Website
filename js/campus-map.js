@@ -1,5 +1,5 @@
 import { defaults, defaultLabels } from "./campus-map-defaults.js";
-import { normalizeCampus, mapArtwork, youtubeId } from "./campus-map-config.js";
+import { normalizeCampus, mapArtwork, youtubeId, examsWithBaseline } from "./campus-map-config.js";
 
 const published = await Promise.race([
   import("./campus-map-storage.js").then(api=>api.loadCampusRecord()).then(record=>record.published).catch(()=>null),
@@ -8,7 +8,7 @@ const published = await Promise.race([
 const config = normalizeCampus(published);
 (() => {
   const places=config.places || defaults.places;
-  const finder=config.exams || defaults.exams;
+  const finder=examsWithBaseline(config,defaults.exams);
   const labels=Object.fromEntries(Object.entries(defaultLabels).map(([key,base])=>
     [key,base.map((text,i)=>config.labels?.[key]?.[i] || text)]
   ));
@@ -363,7 +363,7 @@ const config = normalizeCampus(published);
   function renderExams() {
     const query = normalize(examSearch.value);
     const matched = finder.filter(item => (!examKind.value || item.kind === examKind.value) &&
-      [item.ar,item.en,item.code || ""].some(value => normalize(value).includes(query)));
+      [item.ar,item.en,item.code || "",item.location || "",item.phone || ""].some(value => normalize(value).includes(query)));
     $("examCount").textContent = matched.length ? matched.length + " " + t("count") : t("empty");
     $("examResults").replaceChildren(...matched.map(entry => {
       const card = document.createElement("li");
@@ -371,12 +371,31 @@ const config = normalizeCampus(published);
       title.dir = "auto";
       title.textContent = name(entry);
       const category = document.createElement("small");
-      category.textContent = t(entry.cat) + " · " + t(entry.kind === "video" ? "examVideos" : "examMaps");
-      const action = entry.kind === "video"
-        ? makeButton(t("videoLink"), () => openExamVideo(entry))
-        : externalLink(entry.url,t("mapLink"));
-      action.className = "exam-action";
-      card.append(title,category,action);
+      category.textContent = t(entry.cat);
+      card.append(title,category);
+      const facts = document.createElement("dl");
+      facts.className = "exam-facts";
+      const info = [
+        [lang()==="ar" ? "الموقع" : "Location",entry.location],
+        [lang()==="ar" ? "السعة" : "Capacity",entry.capacity],
+        [lang()==="ar" ? "رقم الهاتف" : "Phone",entry.location ? (entry.phone || "–") : undefined],
+      ];
+      for(const [label,value] of info){
+        if(value===undefined) continue;
+        const term=document.createElement("dt");
+        const description=document.createElement("dd");
+        term.textContent=label;
+        description.textContent=String(value);
+        description.dir="auto";
+        facts.append(term,description);
+      }
+      if(facts.children.length) card.append(facts);
+      const actions=[];
+      if(entry.kind==="video") actions.push(makeButton(t("videoLink"),()=>openExamVideo(entry)));
+      if(entry.kind==="maps") actions.push(externalLink(entry.url,t("mapLink")));
+      const point=entry.location && placeAt(entry);
+      if(point) actions.push(makeButton(lang()==="ar" ? "اعرض المبنى على الخريطة" : "Show building on map",()=>select(entry,true)));
+      for(const action of actions){action.className="exam-action";card.append(action);}
       return card;
     }));
   }
