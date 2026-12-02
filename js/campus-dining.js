@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const text={
  title:["Campus dining & facilities","مطاعم ومرافق الجامعة"],intro:["Find menus, opening details and locations around campus.","دور على مطعم أو كافتيريا أو متجر، وشوف المنيو والموقع."],
  search:["Search places or menu items","ابحث عن مكان أو صنف في المنيو"],all:["All categories","كل الفئات"],food:["Food","الطعام"],drinks:["Drinks","المشروبات"],
- sweets:["Sweets","الحلويات"],market:["Markets","السوبرماركت"],cafeteria:["Cafeterias","الكافتيريات"],delivery:["Delivery","التوصيل"],facility:["Campus facilities","مرافق الحرم"],
+ sweets:["Sweets","الحلويات"],market:["Markets","السوبرماركت"],cafeteria:["Cafeterias","الكافتيريات"],delivery:["Other vendors","أماكن أخرى"],facility:["Campus facilities","مرافق الحرم"],
  maps:["Google Maps","خرائط Google"],map:["Campus map","خريطة الحرم"],menu:["View menu","عرض المنيو"],close:["Close","إغلاق"],
  empty:["No matching places.","ما في أماكن مطابقة."],count:["places","مكان"],source:["Source: A3enk","المصدر: عينك"],
  notice:["Some outlets may close on Saturday exam days. Check opening hours before visiting.","بعض الأماكن بتسكر أيام امتحانات السبت. تأكّد من الدوام قبل ما تروح."]
@@ -29,16 +29,18 @@ function menu(row){
  const content=$("diningMenuBody");
  content.replaceChildren();
  for(const section of row.menu){
-  const list=el("ul");
-  list.append(...section.items.map(item=>el("li",item)));
-  content.append(el("h3",section.title),list);
- }
- for(const picture of row.images){
-  const link=external(picture.url,picture.alt||row.name);
-  const img=el("img");
-  img.src=httpsUrl(picture.url);img.alt=picture.alt;img.loading="lazy";
-  img.addEventListener("error",()=>{link.replaceChildren(document.createTextNode(picture.alt||row.name));},{once:true});
-  link.className="dining-image";link.replaceChildren(img);content.append(link);
+  const group=el("section",null,"menu-group");
+  group.append(el("h3",section.title));
+  const list=el("ul",null,"menu-items");
+  for(const item of section.items){
+   const li=el("li");
+   const [label,price]=item.split(" | ");
+   li.append(el("span",label));
+   if(price) li.append(el("strong",price,"menu-price"));
+   li.dir="auto";
+   list.append(li);
+  }
+  group.append(list);content.append(group);
  }
  dialog.showModal();
 }
@@ -51,21 +53,28 @@ function render(){
  $("diningCards").replaceChildren(...visible.map(row=>{
   const card=el("article",null,"dining-card");
   card.append(el("small",t(row.category)),el("h2",row.name));
-  for(const note of row.notes){const p=el("p",note);p.dir="auto";card.append(p);}
-  const actions=el("div",null,"dining-actions");
-  if(row.images.length||row.menu.length){
+  const locations=el("div",null,"dining-locations");
+  const places=row.links.filter(link=>link.area || new URL(link.url).pathname.endsWith("/campus-map.html"));
+  const locationTitle=el("strong","Location","dining-location-label");
+  locations.append(locationTitle);
+  const list=el("div",null,"dining-location-list");
+  const arabic=document.documentElement.lang==="ar";
+  for(const link of places){
+   const label=link.area?diningAreas[link.area][arabic?"ar":"en"]:t("map");
+   const destination=external(link.url,label);
+   destination.className="dining-location-link";
+   list.append(destination);
+  }
+  if(!places.length)list.append(el("span",arabic?"غير محدد":"Unlisted"));
+  locations.append(list);
+  card.append(locations);
+  if(row.menu.length){
+   const actions=el("div",null,"dining-actions");
    const button=el("button",t("menu"),"btn btn--primary");button.type="button";
    button.addEventListener("click",()=>menu(row));actions.append(button);
+   card.append(actions);
   }
-  for(const link of row.links){
-   actions.append(external(link.url,link.label));
-   if(link.area){
-    const map=el("a",t("map")+" · "+diningAreas[link.area][document.documentElement.lang==="ar"?"ar":"en"],"btn btn--outline");
-    map.href="campus-map.html?dining="+encodeURIComponent(link.area);
-    actions.append(map);
-   }
-  }
-  card.append(actions);return card;
+  return card;
  }));
 }
 function translate(){

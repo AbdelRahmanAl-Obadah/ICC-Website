@@ -16,3 +16,18 @@
 .dining-image{display:block;margin-block:12px}.dining-image img{height:auto;width:100%}
 .dining-source{color:var(--icc-blue-dim);text-decoration:underline}
 @media(max-width:520px){.dining-controls{grid-template-columns:1fr}.dining-card{padding:14px}.dining-actions .btn{font-size:.88rem}}
+.dining-card{border-radius:16px;padding:18px;gap:11px;background:linear-gradient(180deg,#f4f9ff,var(--icc-white) 65%);grid-template-rows:auto auto 1fr auto}
+.dining-card h2{font-weight:760;color:var(--icc-ink)}
+.dining-card small{font-size:.8rem;color:#365a82}
+.dining-locations{display:flex;gap:10px;align-items:baseline;min-width:0;padding:8px 0;border-block-start:1px solid #deebf8}
+.dining-location-label{font-size:.8rem;color:#506880}
+.dining-location-list{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.88rem}
+.dining-location-link,.dining-map-link{color:#07559d;text-decoration:underline;text-underline-offset:2px}
+.dining-map-link{font-size:.78rem;color:#42688d}
+.dining-actions{margin-top:0}
+.dining-actions .btn{width:100%;justify-content:center;border-radius:9px}
+.dining-dialog{border-radius:16px;padding:16px}
+.menu-group{margin:16px 0}
+.menu-group h3{font:700 1rem var(--font-body);background:#eef6ff;padding:9px 12px;border-radius:8px;margin:0}
+.menu-items li{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:9px 12px}
+.menu-price{font-variant-numeric:tabular-nums;color:#07559d}

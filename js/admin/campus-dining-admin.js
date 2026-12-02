@@ -1,7 +1,7 @@
 import { protectAdminPage } from "./admin-guard.js";
 import { can } from "../permissions.js";
 import { diningDefaults } from "../campus-dining-data.js";
-import { categories,diningAreas,loadDiningRecord,saveDining,validateDining } from "../campus-dining-store.js";
+import { categories,diningAreas,loadDiningRecord,saveDining,validateDining,withTextMenus } from "../campus-dining-store.js";
 const $=id=>document.getElementById(id);
 const chooser=$("diningEntry"),editor=$("diningEditor"),message=$("diningStatus");
 let rows,revision=0,working=false;
@@ -56,7 +56,8 @@ async function save(publish){
 document.addEventListener("DOMContentLoaded",()=>protectAdminPage("content",async(_user,profile)=>{
  try{
   const record=await loadDiningRecord();
-  rows=structuredClone(record.draft||record.published||diningDefaults);
+  const saved=record.draft||record.published;
+  rows=structuredClone(saved?withTextMenus(validateDining(saved),record.draft?record.draftMenuVersion:record.publishedMenuVersion):diningDefaults);
   revision=record.revision||0;
   choose();
   $("diningAreas").textContent=Object.keys(diningAreas).join(", ");

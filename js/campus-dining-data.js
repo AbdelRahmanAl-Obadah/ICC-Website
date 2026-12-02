@@ -15,17 +15,76 @@ export const diningDefaults = [
         "area": "nursing"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/rR1GvqGK/IMG-3208.jpg",
-        "alt": "منيو سيزن 1"
+        "title": "Hot drinks · مشروبات ساخنة",
+        "items": [
+          "Espresso | 1.50 JOD",
+          "Americano | 1.50 JOD",
+          "Latte | 1.75 JOD",
+          "Cappuccino | 1.75 JOD",
+          "Cortado | 1.75 JOD",
+          "Mocha | 2.00 JOD",
+          "White Mocha | 2.00 JOD",
+          "Flat White | 2.00 JOD",
+          "Caramel Macchiato | 2.00 JOD",
+          "Spanish Latte | 2.00 JOD",
+          "Matcha | 2.50 JOD",
+          "V60 | 2.50 JOD"
+        ]
       },
       {
-        "url": "https://i.ibb.co/sv5dCLKd/IMG-3252.jpg",
-        "alt": "منيو سيزن 2"
+        "title": "Cold drinks · M / L",
+        "items": [
+          "Iced Americano | 1.50 / 2.50 JOD",
+          "Iced Latte | 1.50 / 2.50 JOD",
+          "Iced Spanish Latte | 2.00 / 3.00 JOD",
+          "Iced Mocha | 2.00 / 3.00 JOD",
+          "Iced White Mocha | 2.00 / 3.00 JOD",
+          "Iced Caramel Macchiato | 2.00 / 3.00 JOD",
+          "Iced Shaken | 2.00 / 3.00 JOD",
+          "Iced Matcha | 2.50 / 3.50 JOD",
+          "Cold Brew | 2.50 / 3.50 JOD",
+          "Iced V60 | 3.00 JOD"
+        ]
+      },
+      {
+        "title": "Mojito",
+        "items": [
+          "Red Bull | 3.00 JOD",
+          "G | 2.50 JOD",
+          "Extra Flavor | 0.50 JOD"
+        ]
+      },
+      {
+        "title": "Smoothies & iced tea · M / L",
+        "items": [
+          "Passion Fruit | 2.00 / 3.00 JOD",
+          "Lemon & Mint | 2.00 / 3.00 JOD",
+          "Strawberry | 2.00 / 3.00 JOD",
+          "Mango | 2.00 / 3.00 JOD",
+          "Peach Iced Tea | 2.00 / 3.00 JOD"
+        ]
+      },
+      {
+        "title": "Cakes & cookies · حلويات",
+        "items": [
+          "Kinder Cookies | 1.50 JOD",
+          "Milk Chocolate Cookies | 1.50 JOD",
+          "Croquant Cake | 2.50 JOD",
+          "Carrot Cake | 2.50 JOD",
+          "Red Velvet Cake | 2.50 JOD",
+          "Tiramisu | 2.50 JOD",
+          "Passion Cheesecake | 2.50 JOD",
+          "Strawberry Cheesecake | 2.50 JOD",
+          "San Sebastián | 3.00 JOD",
+          "San Berry Cake | 3.00 JOD",
+          "Coffee Beans | 2.50 JOD",
+          "Lazy Cake | 2.50 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-2",
@@ -48,17 +107,104 @@ export const diningDefaults = [
         "area": "engineering"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/RGcqVxqg/IMG-3230.jpg",
-        "alt": "منيو تكنو كافيه 1"
+        "title": "Barista cold drinks · S / M",
+        "items": [
+          "Iced Americano | 1.00 / 1.50 JOD",
+          "Iced Latte | 1.50 / 2.00 JOD",
+          "Iced Mocha | 1.50 / 2.00 JOD",
+          "Iced Spanish Latte | 1.50 / 2.00 JOD",
+          "Caramel Frappuccino | 1.50 / 2.00 JOD",
+          "Vanilla Frappuccino | 1.50 / 2.00 JOD",
+          "Espresso Frappuccino | 1.50 / 2.00 JOD",
+          "Iced Caramel Macchiato | 1.50 / 2.00 JOD",
+          "Ice Shaken | 1.50 / 2.00 JOD",
+          "Iced White Mocha | 1.50 / 2.00 JOD",
+          "Iced Caramel Latte | 1.50 / 2.00 JOD",
+          "Iced Pistachio | 1.50 / 2.00 JOD",
+          "Iced Pistachio Latte | 1.50 / 2.00 JOD"
+        ]
       },
       {
-        "url": "https://i.ibb.co/fz4grPzn/IMG-3231.jpg",
-        "alt": "منيو تكنو كافيه 2"
+        "title": "Barista hot drinks",
+        "items": [
+          "American | 1.00 JOD",
+          "Espresso | 1.00 JOD",
+          "Americano | 1.00 JOD",
+          "Cappuccino | 1.50 JOD",
+          "Cortado | 1.50 JOD",
+          "Latte | 1.50 JOD",
+          "Flat White | 1.50 JOD",
+          "Spanish Latte | 1.75 JOD",
+          "Red Eye | 1.75 JOD"
+        ]
+      },
+      {
+        "title": "Machine hot drinks · S / M",
+        "items": [
+          "Turkish Coffee | 0.60 / 1.20 JOD",
+          "Nescafé | 0.50 / 1.00 JOD",
+          "Caramel | 0.60 / 1.20 JOD",
+          "Hazelnut | 0.60 / 1.20 JOD",
+          "Hot Chocolate | 0.60 / 1.20 JOD",
+          "Mocha | 0.60 / 1.20 JOD",
+          "Cardamom | 0.60 / 1.20 JOD",
+          "Karak | 0.60 / 1.20 JOD",
+          "Cappuccino | 0.60 / 1.20 JOD",
+          "Americano | 0.60 / 1.20 JOD",
+          "Espresso | 0.60 / 1.20 JOD",
+          "زنجبيل | 0.60 / 1.20 JOD",
+          "لاتيه | 0.60 / 1.20 JOD"
+        ]
+      },
+      {
+        "title": "Mojito",
+        "items": [
+          "7UP + Flavor | 1.00 JOD",
+          "BM + Flavor | 1.25 JOD",
+          "Boom Boom + Flavor | 1.50 JOD",
+          "Code Red + Flavor | 1.75 JOD",
+          "Red Bull + Flavor | 2.25 JOD",
+          "Raita + Flavor | 1.25 JOD"
+        ]
+      },
+      {
+        "title": "Smoothies · S / M",
+        "items": [
+          "Mixed Berries | 1.50 / 2.00 JOD",
+          "Strawberry | 1.50 / 2.00 JOD",
+          "Mango | 1.50 / 2.00 JOD",
+          "Passion Fruit | 1.50 / 2.00 JOD",
+          "Blueberry | 1.50 / 2.00 JOD",
+          "Pineapple | 1.50 / 2.00 JOD",
+          "Lemon & Mint | 1.50 / 2.00 JOD",
+          "Raspberry | 1.50 / 2.00 JOD"
+        ]
+      },
+      {
+        "title": "Iced tea · S / M",
+        "items": [
+          "Peach | 1.00 / 1.50 JOD",
+          "Mango | 1.00 / 1.50 JOD",
+          "Berries | 1.00 / 1.50 JOD",
+          "Lemon | 1.00 / 1.50 JOD"
+        ]
+      },
+      {
+        "title": "Milkshakes",
+        "items": [
+          "Oreo | 2.50 JOD",
+          "Snickers | 2.50 JOD",
+          "Lotus | 2.50 JOD",
+          "Arabe | 2.50 JOD",
+          "Cheesecake | 2.50 JOD",
+          "Vanilla | 2.50 JOD",
+          "Strawberry | 2.50 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-3",
@@ -76,13 +222,41 @@ export const diningDefaults = [
         "area": "bus"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/3gFN9FP/IMG-3228.jpg",
-        "alt": "منيو Superfry Just"
+        "title": "البطاطا",
+        "items": [
+          "كرينكل | 1.00 JOD",
+          "ويدجز | 1.75 JOD",
+          "كيرلي | 1.75 JOD",
+          "كرات | 1.75 JOD",
+          "بكس سوبر فراي | 3.00 JOD",
+          "بكس السعادة | 2.50 JOD"
+        ]
+      },
+      {
+        "title": "الصوصات",
+        "items": [
+          "رانش",
+          "باربكيو",
+          "خردل بالعسل",
+          "صوص سوبر فراي",
+          "لبنة بالأعشاب",
+          "كاتشب",
+          "مايونيز",
+          "حار حلو"
+        ]
+      },
+      {
+        "title": "الإضافات",
+        "items": [
+          "جبنة شيدر | 0.50 JOD",
+          "علبة صوص | 0.25 JOD",
+          "هالبينو | 0.20 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-4",
@@ -100,13 +274,45 @@ export const diningDefaults = [
         "area": "stadium"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/fYfLkcRk/IMG-3084.jpg",
-        "alt": "منيو BLK"
+        "title": "Black Coffee",
+        "items": [
+          "Espresso | 1.00 JOD",
+          "Americano | 1.00 JOD",
+          "American / Filtered | 1.00 JOD"
+        ]
+      },
+      {
+        "title": "Milk Coffee",
+        "items": [
+          "Cappuccino | 1.50 JOD",
+          "Latte / Iced | 1.50 JOD",
+          "Flat White / Cortado | 1.50 JOD"
+        ]
+      },
+      {
+        "title": "Sweet Coffee",
+        "items": [
+          "Spanish Latte | 2.00 JOD",
+          "Rose Latte | 2.00 JOD",
+          "Lotus Latte | 2.00 JOD",
+          "Pistachio Latte | 2.50 JOD",
+          "Caramel Latte | 2.50 JOD",
+          "Hazelnut Latte | 2.50 JOD"
+        ]
+      },
+      {
+        "title": "Matcha",
+        "items": [
+          "Classic Matcha | 3.50 JOD",
+          "Agave Matcha (sugar free) | 3.50 JOD",
+          "Vanilla Matcha (brown sugar) | 3.50 JOD",
+          "Earl Grey Matcha | 3.50 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-5",
@@ -130,42 +336,42 @@ export const diningDefaults = [
       {
         "title": "الحلويات والكيك (Sweets & Cakes)",
         "items": [
-          "Carrot Cake 3.25 د.أ",
-          "Crunshy Cake 2.75 د.أ",
-          "Tiramisu 3.25 د.أ",
-          "Germany Cake 3.25 د.أ",
-          "San Sebastian 3.25 د.أ",
-          "Cookies 1.50 د.أ",
-          "Cookies Double 1.75 د.أ",
-          "Red Velvet Cake 3.00 د.أ",
-          "London Cake 3.25 د.أ",
-          "Cookie Pie 2.75 د.أ",
-          "Brookie 2.50 د.أ",
-          "Cinnabon 2.75 د.أ"
+          "Carrot Cake | 3.25 JOD",
+          "Crunshy Cake | 2.75 JOD",
+          "Tiramisu | 3.25 JOD",
+          "Germany Cake | 3.25 JOD",
+          "San Sebastian | 3.25 JOD",
+          "Cookies | 1.50 JOD",
+          "Cookies Double | 1.75 JOD",
+          "Red Velvet Cake | 3.00 JOD",
+          "London Cake | 3.25 JOD",
+          "Cookie Pie | 2.75 JOD",
+          "Brookie | 2.50 JOD",
+          "Cinnabon | 2.75 JOD"
         ]
       },
       {
         "title": "الساندويشات والوجبات (Sandwiches)",
         "items": [
-          "Grill Chicken Sandwich 3.50 د.أ",
-          "Club Sandwich 2.50 د.أ",
-          "Wareg Enab (ورق عنب) 2.00 د.أ",
-          "Fteh (فتة) 2.50 د.أ"
+          "Grill Chicken Sandwich | 3.50 JOD",
+          "Club Sandwich | 2.50 JOD",
+          "Wareg Enab (ورق عنب) | 2.00 JOD",
+          "Fteh (فتة) | 2.50 JOD"
         ]
       },
       {
         "title": "السلطات (Salads)",
         "items": [
-          "Doritos Salad 3.25 د.أ",
-          "Caesar Salad 3.25 د.أ"
+          "Doritos Salad | 3.25 JOD",
+          "Caesar Salad | 3.25 JOD"
         ]
       },
       {
         "title": "المشروبات (Drinks)",
         "items": [
-          "Lipton Ice Tea 0.75 د.أ",
-          "Coolred 1.50 د.أ",
-          "G 1.00 د.أ"
+          "Lipton Ice Tea | 0.75 JOD",
+          "Coolred | 1.50 JOD",
+          "G | 1.00 JOD"
         ]
       }
     ]
@@ -186,17 +392,55 @@ export const diningDefaults = [
         "area": "stadium"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/d4pXkXD9/IMG-3021.jpg",
-        "alt": "منيو شلمونة 1"
+        "title": "العصائر والخلطات",
+        "items": [
+          "لوتس | 1.00 JOD",
+          "موز وحليب | 1.00 JOD",
+          "مانجا | 1.00 JOD",
+          "كيوي | 1.00 JOD",
+          "شمام | 1.00 JOD",
+          "بطيخ | 1.00 JOD",
+          "ليمون ونعنع | 1.00 JOD",
+          "نوتيلا | 1.00 JOD",
+          "أفوكادو | 1.00 JOD",
+          "أوريو | 1.00 JOD",
+          "حليب ابن العمور | 1.00 JOD",
+          "مشروب ذوقني | 1.00 JOD",
+          "باشن فروت | 1.00 JOD",
+          "برتقال | 1.00 JOD",
+          "بيستاشيو | 1.00 JOD",
+          "آيس كوفي | 1.00 JOD",
+          "سيريلاك | 1.00 JOD",
+          "فراولة | 1.00 JOD",
+          "ريسز | 1.00 JOD",
+          "رمان | 1.00 JOD",
+          "غزل البنات | 1.00 JOD",
+          "فرابتشينو | 1.00 JOD",
+          "عريسة | 1.00 JOD",
+          "تشيز كيك | 1.00 JOD",
+          "كيندر | 1.00 JOD",
+          "كراميل | 1.00 JOD",
+          "فيريرو روشيه | 1.00 JOD",
+          "كاندي بلو | 1.00 JOD"
+        ]
       },
       {
-        "url": "https://i.ibb.co/2YNDJR3f/IMG-3020.jpg",
-        "alt": "منيو شلمونة 2"
+        "title": "مشروبات الطاقة والإضافات",
+        "items": [
+          "ريد بول | 1.50 JOD",
+          "بوم بوم | 1.00 JOD",
+          "بي إم | 0.50 JOD",
+          "كود ريد | 1.00 JOD",
+          "ريد بلو | 0.50 JOD",
+          "إضافة نكهة | 0.50 JOD",
+          "كاسة ثلج | 0.50 JOD",
+          "مياه | 0.25 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-7",
@@ -214,25 +458,67 @@ export const diningDefaults = [
         "area": "bus"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/q3kWSJ5R/IMG-2928.jpg",
-        "alt": "منيو كمل 2"
+        "title": "فطور وبرغر",
+        "items": [
+          "حلوم | 1.00 JOD",
+          "تيركي | 1.00 JOD",
+          "بيض | 1.00 JOD",
+          "اسكالوب | 1.00 JOD",
+          "برجر لحم | 1.00 JOD",
+          "برجر دجاج | 1.00 JOD"
+        ]
       },
       {
-        "url": "https://i.ibb.co/dJQCYbcY/IMG-2927.jpg",
-        "alt": "منيو كمل 3"
+        "title": "ساندويشات",
+        "items": [
+          "زنجر | 1.00 JOD",
+          "فاهيتا | 1.00 JOD",
+          "شاورما | 1.00 JOD",
+          "مكسيكي | 1.00 JOD",
+          "هوت دوغ | 1.00 JOD",
+          "ستيك لحم | 1.00 JOD",
+          "ستيك دجاج | 1.00 JOD",
+          "تشيكن بوب كورن | 1.00 JOD",
+          "كباب | 1.00 JOD",
+          "شيش | 1.00 JOD"
+        ]
       },
       {
-        "url": "https://i.ibb.co/3YjdFW4n/IMG-2926.jpg",
-        "alt": "منيو كمل 4"
+        "title": "سلطات ومقبلات",
+        "items": [
+          "سلطة ذرة | 1.00 JOD",
+          "سلطة ملفوف | 1.00 JOD",
+          "سلطة معكرونة | 1.00 JOD",
+          "علبة بطاطا | 1.00 JOD",
+          "3 أصابع موزاريلا | 1.00 JOD",
+          "3 كرات هالبينو | 1.00 JOD",
+          "مشروب غازي | 0.50 JOD"
+        ]
       },
       {
-        "url": "https://i.ibb.co/9kxpnG4K/IMG-2929.jpg",
-        "alt": "منيو كمل 5"
+        "title": "وجبات",
+        "items": [
+          "وجبة زنجر عادي | 2.25 JOD",
+          "وجبة زنجر سوبر | 3.00 JOD",
+          "وجبة زنجر دبل | 4.00 JOD"
+        ]
+      },
+      {
+        "title": "برغر جريستي · ساندويش / وجبة",
+        "items": [
+          "بيج جريستي سبايسي | 2.75 / 4.00 JOD",
+          "بيج جريستي | 2.75 / 4.00 JOD",
+          "جريست تشكن ديلوكس | 2.75 / 4.00 JOD",
+          "جريست تشكن سبيشال | 3.00 / 4.25 JOD",
+          "جريست تشكن سبايسي",
+          "تشكن تشيز برجر | 2.00 JOD",
+          "بطاطا | 1.00 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-8",
@@ -250,13 +536,33 @@ export const diningDefaults = [
         "area": "bus"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/Q3kRbrPs/IMG-2805.jpg",
-        "alt": "منيو طعمية"
+        "title": "ساندويشات",
+        "items": [
+          "فلافل كعك | 0.80 JOD",
+          "فلافل عادي | 0.50 JOD",
+          "بطاطا كعك | 0.90 JOD",
+          "بطاطا كعك مع جبنة | 1.15 JOD",
+          "بطاطا خبز عادي | 0.60 JOD",
+          "بطاطا خبز عادي مع جبنة | 0.85 JOD"
+        ]
+      },
+      {
+        "title": "إضافات ومشروبات",
+        "items": [
+          "علبة بطاطا | 0.90 JOD",
+          "علبة بطاطا مع جبنة | 1.15 JOD",
+          "إضافة بطاطا | 0.10 JOD",
+          "إضافة جبنة | 0.25 JOD",
+          "فلافل حب | 0.025 JOD",
+          "علبة حمص | 0.75 JOD",
+          "مشروب غازي 250 مل | 0.40 JOD",
+          "ماء | 0.25 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-9",
@@ -274,13 +580,39 @@ export const diningDefaults = [
         "area": "bus"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/DnTfyPz/IMG-2925.jpg",
-        "alt": "منيو كلاود سويت"
+        "title": "الحلويات",
+        "items": [
+          "كوكيز | 1.00 JOD",
+          "دونات | 1.00 JOD",
+          "سينابون | 1.00 JOD",
+          "خشخش | 1.50 JOD",
+          "تشيز كيك | 1.50 JOD",
+          "فيريرو كيك | 1.50 JOD",
+          "كندر كيك | 1.50 JOD",
+          "تشوكلت كيك | 1.50 JOD",
+          "سنيكرز كيك | 1.75 JOD",
+          "حلى الرمان | 1.75 JOD",
+          "ماتيلدا كيك | 1.75 JOD",
+          "براونيز كيك | 2.00 JOD",
+          "كوكيز كيك | 2.00 JOD",
+          "دبي كيك | 2.00 JOD",
+          "كوكيز باي | 2.00 JOD",
+          "تيراميسو | 2.00 JOD",
+          "سان سبستيان | 2.00 JOD",
+          "كيكة الجزر | 2.00 JOD"
+        ]
+      },
+      {
+        "title": "آيس كريم",
+        "items": [
+          "سكوب واحد | 0.75 JOD",
+          "سكوبين | 1.50 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-10",
@@ -303,13 +635,114 @@ export const diningDefaults = [
         "area": "nursing"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/v4x4x03V/IMG-2924.jpg",
-        "alt": "منيو كلاود مشروبات"
+        "title": "Hot barista drinks",
+        "items": [
+          "Espresso | 1.00 JOD",
+          "American | 1.00 JOD",
+          "Americano | 1.00 JOD",
+          "Cappuccino | 1.50 JOD",
+          "Latte | 1.50 JOD",
+          "Cortado | 1.50 JOD",
+          "Flat White | 1.50 JOD",
+          "Red Eye | 1.50 JOD",
+          "Spanish Latte | 1.75 JOD",
+          "Dark Mocha | 1.75 JOD",
+          "White Mocha | 1.75 JOD",
+          "Caramel Macchiato | 1.75 JOD",
+          "Matcha | 1.75 JOD",
+          "V60 | 2.50 JOD"
+        ]
+      },
+      {
+        "title": "Cold barista drinks · S / M / Mega",
+        "items": [
+          "Iced Americano | 1.00 / 1.50 / 2.50 JOD",
+          "Iced Latte | 1.50 / 2.00 / 3.00 JOD",
+          "Iced Spanish Latte | 1.50 / 2.00 / 3.00 JOD",
+          "Iced Mocha | 1.50 / 2.00 / 3.00 JOD",
+          "Iced White Mocha | 1.50 / 2.00 / 3.00 JOD",
+          "Iced Caramel | 1.50 / 2.00 / 3.00 JOD",
+          "Ice Shaken | 1.50 / 2.00 / 3.00 JOD",
+          "Ice Lotus | 1.50 / 2.00 / 3.00 JOD",
+          "Ice Pistachio | 1.50 / 2.00 / 3.00 JOD",
+          "Ice Matcha | 1.50 / 2.00 / 3.00 JOD",
+          "Ice V60 | 2.00 JOD"
+        ]
+      },
+      {
+        "title": "Hot machine drinks · S / M",
+        "items": [
+          "Turkish Coffee | 0.50 / 1.00 JOD",
+          "Nescafé | 0.50 / 1.00 JOD",
+          "Cappuccino | 0.60 / 1.20 JOD",
+          "Caramel | 0.60 / 1.20 JOD",
+          "Hazelnut | 0.60 / 1.20 JOD",
+          "Hot Chocolate | 0.60 / 1.20 JOD",
+          "Karak | 0.60 / 1.20 JOD"
+        ]
+      },
+      {
+        "title": "Frappe & smoothies · S / M / Mega",
+        "items": [
+          "Caramel Frappe | 1.50 / 2.00 / 3.00 JOD",
+          "Mocha Frappe | 1.50 / 2.00 / 3.00 JOD",
+          "White Mocha Frappe | 1.50 / 2.00 / 3.00 JOD",
+          "Java Chip Frappe | 1.50 / 2.00 / 3.00 JOD",
+          "Mixed Berries | 1.50 / 2.00 / 3.00 JOD",
+          "Strawberry | 1.50 / 2.00 / 3.00 JOD",
+          "Mango | 1.50 / 2.00 / 3.00 JOD",
+          "Lemon & Mint | 1.50 / 2.00 / 3.00 JOD",
+          "Passion Fruit | 1.50 / 2.00 / 3.00 JOD"
+        ]
+      },
+      {
+        "title": "Iced tea · S / M / Mega",
+        "items": [
+          "Lemon | 1.00 / 1.50 / 3.00 JOD",
+          "Peach | 1.00 / 1.50 / 3.00 JOD",
+          "Pomegranate | 1.00 / 1.50 / 3.00 JOD"
+        ]
+      },
+      {
+        "title": "Mojito & other drinks",
+        "items": [
+          "Matrex | 1.00 JOD",
+          "BM | 1.25 JOD",
+          "Rita | 1.25 JOD",
+          "Bom Bom | 1.50 JOD",
+          "Code Red | 1.75 JOD",
+          "Red Bull | 2.25 JOD",
+          "Soft Drinks Mega | 1.00 JOD",
+          "Energy Drinks Mega | 1.25 JOD",
+          "Cloud Chocolate | 2.50 JOD",
+          "Sahlab | 1.00 JOD"
+        ]
+      },
+      {
+        "title": "Sandwiches",
+        "items": [
+          "Snoura & Labneh | 1.00 JOD",
+          "Turkey Toast | 1.50 JOD",
+          "Italian Toast (Smoked Salami) | 1.50 JOD",
+          "Halloumi Toast | 1.50 JOD",
+          "Mixed Cheese Toast | 1.50 JOD",
+          "French Halloumi Ciabatta | 2.00 JOD"
+        ]
+      },
+      {
+        "title": "Sweets & salads",
+        "items": [
+          "Cookies | 1.00 JOD",
+          "Cookie Pie | 2.00 JOD",
+          "Caesar Salad | 1.50 JOD",
+          "Tabbouleh | 1.50 JOD",
+          "Greek Salad | 1.50 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-11",
@@ -327,21 +760,81 @@ export const diningDefaults = [
         "area": "bus"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/BKTJ2qph/IMG-2935.jpg",
-        "alt": "منيو فريندز 1"
+        "title": "سندويشات شاورما",
+        "items": [
+          "شاورما سوبر | 1.35 JOD",
+          "شاورما سوبر مع جبنة | 1.50 JOD",
+          "شاورما سوبر مكس أجبان وفطر وزيتون | 1.75 JOD",
+          "شاورما سوبر كعك | 1.35 JOD"
+        ]
       },
       {
-        "url": "https://i.ibb.co/60dYyXky/IMG-2936.jpg",
-        "alt": "منيو فريندز 2"
+        "title": "وجبات الشاورما",
+        "items": [
+          "وجبة شاورما عادي | 2.50 JOD",
+          "وجبة شاورما عادي مع جبنة | 2.75 JOD",
+          "وجبة شاورما سوبر | 3.25 JOD",
+          "وجبة شاورما سوبر مع جبنة | 3.50 JOD",
+          "وجبة حلبي | 4.50 JOD",
+          "وجبة شاورما إيطالي | 3.00 JOD",
+          "وجبة شاورما إيطالي مكس أجبان وفطر وزيتون | 3.25 JOD"
+        ]
       },
       {
-        "url": "https://i.ibb.co/23BhSy1c/IMG-2937.jpg",
-        "alt": "منيو فريندز 3"
+        "title": "الفطور",
+        "items": [
+          "فلافل تورتيلا | 0.75 JOD",
+          "فلافل كعك | 0.75 JOD",
+          "لبنة وتيركي | 1.00 JOD",
+          "لبنة وزيتون | 0.90 JOD",
+          "لبنة | 0.75 JOD"
+        ]
+      },
+      {
+        "title": "بطاطا بدون جبنة",
+        "items": [
+          "بطاطا تورتيلا | 1.10 JOD",
+          "بطاطا كعك | 0.90 JOD",
+          "صحن بطاطا | 1.00 JOD",
+          "صحن بطاطا كبير | 2.00 JOD"
+        ]
+      },
+      {
+        "title": "بطاطا مع جبنة",
+        "items": [
+          "بطاطا تورتيلا | 1.35 JOD",
+          "بطاطا كعك | 1.10 JOD",
+          "صحن بطاطا | 1.25 JOD",
+          "صحن بطاطا كبير | 2.50 JOD"
+        ]
+      },
+      {
+        "title": "ساندويشات تورتيلا أو كعك",
+        "items": [
+          "زنجر | 2.25 JOD",
+          "فاهيتا | 2.25 JOD",
+          "سكالوب | 2.00 JOD",
+          "كوردن | 2.25 JOD",
+          "ستربس | 2.50 JOD",
+          "هوت دوغ | 1.75 JOD"
+        ]
+      },
+      {
+        "title": "وجبات سناك",
+        "items": [
+          "زنجر | 3.00 JOD",
+          "فاهيتا | 3.00 JOD",
+          "سكالوب | 3.00 JOD",
+          "كوردن | 3.00 JOD",
+          "ستربس | 3.25 JOD",
+          "هوت دوغ | 2.50 JOD",
+          "وجبة بونلس | 2.50 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-12",
@@ -359,17 +852,79 @@ export const diningDefaults = [
         "area": "bus"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/GfyYmW7z/IMG-2934.jpg",
-        "alt": "منيو ستار بيتزا 1"
+        "title": "بيتزا · سعران حسب الحجم",
+        "items": [
+          "بيتزا ستار | 2.50 / 3.50 JOD",
+          "مارجريتا | 2.50 / 3.50 JOD",
+          "خضار | 2.50 / 3.50 JOD",
+          "بيبروني | 3.00 / 4.00 JOD",
+          "ألفريدو | 3.00 / 4.00 JOD",
+          "زنجر | 3.00 / 4.00 JOD",
+          "باربكيو | 3.00 / 4.00 JOD",
+          "ماكسيكان | 3.00 / 4.00 JOD",
+          "مكس أجبان | 3.00 / 4.00 JOD",
+          "فاهيتا | 3.00 / 4.00 JOD"
+        ]
       },
       {
-        "url": "https://i.ibb.co/r25M7vR2/IMG-2933.jpg",
-        "alt": "منيو ستار بيتزا 2"
+        "title": "معجنات شامية",
+        "items": [
+          "جبنة بيضاء | 0.35 JOD",
+          "جبنة صفراء | 0.35 JOD",
+          "جبنة كيري | 0.35 JOD",
+          "هوت دوغ | 0.35 JOD",
+          "سنيوُرا وجبنة صفراء | 0.35 JOD",
+          "جبنة بيضاء وزعتر | 0.35 JOD",
+          "سبانخ | 0.35 JOD",
+          "بطاطا | 0.35 JOD",
+          "لحمة | 0.35 JOD",
+          "بيتزا ميني | 0.50 JOD",
+          "كبة | 0.50 JOD"
+        ]
+      },
+      {
+        "title": "مناقيش لبناني",
+        "items": [
+          "زعتر | 0.50 JOD",
+          "موزاريلا سادة | 0.75 JOD",
+          "كرافت بالعسل | 0.75 JOD",
+          "جبنة صفراء | 0.75 JOD",
+          "تيركي وموزاريلا | 0.75 JOD",
+          "محمرة | 0.75 JOD",
+          "محمرة وموزاريلا | 1.00 JOD",
+          "مكس أجبان | 1.25 JOD"
+        ]
+      },
+      {
+        "title": "باستا",
+        "items": [
+          "سباغتي خضار | 2.50 JOD",
+          "باشميل دجاج | 2.50 JOD",
+          "فوتتشيني | 3.50 JOD"
+        ]
+      },
+      {
+        "title": "مقبلات وسلطات",
+        "items": [
+          "سلطة سيزر | 1.50 JOD",
+          "سلطة يونانية | 1.50 JOD",
+          "تبولة | 1.50 JOD",
+          "يلنجي | 1.50 JOD"
+        ]
+      },
+      {
+        "title": "كلزوني",
+        "items": [
+          "زنجر | 2.50 JOD",
+          "فاهيتا | 2.50 JOD",
+          "ألفريدو | 2.50 JOD",
+          "باربكيو | 2.50 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-13",
@@ -445,7 +1000,15 @@ export const diningDefaults = [
       }
     ],
     "images": [],
-    "menu": []
+    "menu": [
+      {
+        "title": "أوقات تقديم الوجبات",
+        "items": [
+          "الفطور | 9:00–11:00",
+          "الغداء | من 12:00 حتى نفاد الكمية"
+        ]
+      }
+    ]
   },
   {
     "id": "dining-17",
@@ -465,7 +1028,15 @@ export const diningDefaults = [
       }
     ],
     "images": [],
-    "menu": []
+    "menu": [
+      {
+        "title": "أوقات تقديم الوجبات",
+        "items": [
+          "الفطور | 9:00–11:00",
+          "الغداء | من 12:00 حتى نفاد الكمية"
+        ]
+      }
+    ]
   },
   {
     "id": "dining-18",
@@ -484,7 +1055,16 @@ export const diningDefaults = [
       }
     ],
     "images": [],
-    "menu": []
+    "menu": [
+      {
+        "title": "الأصناف المذكورة",
+        "items": [
+          "مشروبات",
+          "وجبات وأطعمة",
+          "منتجات سوبرماركت"
+        ]
+      }
+    ]
   },
   {
     "id": "dining-19",
@@ -501,17 +1081,28 @@ export const diningDefaults = [
         "label": "💬 الطلب عبر الواتس أب"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/w5SMw79/IMG-3137.jpg",
-        "alt": "منيو جست كيتشن 1"
+        "title": "أكواب الكيك",
+        "items": [
+          "كوب كيك | 1.00 JOD",
+          "ألوان (كيس واحد) | 0.25 JOD"
+        ]
       },
       {
-        "url": "https://i.ibb.co/BVvbTVZy/IMG-3136.jpg",
-        "alt": "منيو جست كيتشن 2"
+        "title": "كيك حسب العدد",
+        "items": [
+          "بوكس كيك لشخصين | 3.00 JOD",
+          "كيك لـ3 أشخاص | 4.00 JOD",
+          "كيك لـ4 أشخاص | 6.00 JOD",
+          "كيك لـ5 أشخاص | 7.00 JOD",
+          "كيك لـ6 أشخاص | 8.00 JOD",
+          "كيك لـ7 أشخاص | 9.00 JOD",
+          "كيك لـ8 أشخاص | 10.00 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-20",
@@ -528,13 +1119,20 @@ export const diningDefaults = [
         "label": "💬 الطلب عبر الواتس أب"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/NvgxNQs/IMG-3138.jpg",
-        "alt": "منيو ورق عنب"
+        "title": "ورق العنب والمسخن والكبة",
+        "items": [
+          "يلنجي 20 حبة | 1.00 JOD",
+          "يلنجي 30 حبة | 1.50 JOD",
+          "كبة (الحبة) | 0.35 JOD",
+          "رول مسخن | 0.35 JOD",
+          "3 رولات مسخن | 1.00 JOD",
+          "علبة دبس رمان | 0.30 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-21",
@@ -552,13 +1150,20 @@ export const diningDefaults = [
         "label": "📸 التواصل عبر انستغرام"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/BHs36Zq7/81a9b5e229edd020e12fe57ac97ff357.jpg",
-        "alt": "منيو هيلثي مود"
+        "title": "الوجبات",
+        "items": [
+          "دجاج مشوي + بطاطا + خضار | 3.25 JOD",
+          "برغل + دجاج + خضار | 3.25 JOD",
+          "مكرونة بلبن + لحمة | 3.25 JOD",
+          "دجاج بالكريمة قليلة الدسم + أرز | 4.00 JOD",
+          "تمر محشي بالمكسرات ومغطى بالشوكولاتة الداكنة | 0.50 JOD",
+          "إضافة دجاج | 0.75 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-22",
@@ -576,17 +1181,52 @@ export const diningDefaults = [
         "label": "💬 الطلب عبر الواتس أب"
       }
     ],
-    "images": [
+    "images": [],
+    "menu": [
       {
-        "url": "https://i.ibb.co/6JnyKc0C/IMG-3256.jpg",
-        "alt": "منيو يوني بايتس 1"
+        "title": "الميني كوكيز",
+        "items": [
+          "ميني 8 حبات | 2.25 JOD",
+          "ميني 6 حبات | 1.75 JOD",
+          "ميني 4 حبات | 1.25 JOD",
+          "ميني محشو 3 حبات | 1.25 JOD",
+          "ميني محشو دارك حبتين | 1.25 JOD"
+        ]
       },
       {
-        "url": "https://i.ibb.co/rG5ZqfdX/IMG-3257.jpg",
-        "alt": "منيو يوني بايتس 2"
+        "title": "الكوكيز الكلاسيك والقوالب",
+        "items": [
+          "كلاسيك حجم كبير | 1.25 JOD",
+          "كلاسيك حجم عادي | 0.75 JOD",
+          "كلاسيك محشو دارك | 1.00 JOD",
+          "قالب قلب صغير | 1.75 JOD",
+          "قالب قلب وسط | 3.25 JOD",
+          "قالب قلب كبير | 6.25 JOD",
+          "قالب دائري | 7.25 JOD"
+        ]
+      },
+      {
+        "title": "أصناف حسب الطلب",
+        "items": [
+          "معكرونة بالبشاميل | 1.00 JOD",
+          "شيشبرك + رز أبيض | 1.90 JOD",
+          "فوتوتشيني | 1.25 JOD",
+          "مكمورة | 1.50 JOD"
+        ]
+      },
+      {
+        "title": "أصناف يومية",
+        "items": [
+          "يلنجي صغير (15 حبة) | 1.00 JOD",
+          "يلنجي كبير (30 حبة) | 1.90 JOD",
+          "تبولة أو فتوش أو خيار بلبن أو سلطة عربية (لارج) | 1.00 JOD",
+          "معجنات مشكلة (الحبة / 5 حبات) | 0.25 / 1.15 JOD",
+          "رولات مسخن (الحبة / 5 حبات) | 0.25 / 1.15 JOD",
+          "كبة مقلية دجاج أو لحم (الحبة / 5 حبات) | 0.25 / 1.15 JOD",
+          "عرايس لحم (رغيف) | 0.80 JOD"
+        ]
       }
-    ],
-    "menu": []
+    ]
   },
   {
     "id": "dining-delivery-app",

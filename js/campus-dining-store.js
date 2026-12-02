@@ -40,10 +40,18 @@ export async function loadDiningRecord(){
  const {api,ref}=await backend();
  return (await api.getDoc(ref)).data()||{};
 }
+export function withTextMenus(rows, version){
+ if(version===1) return rows;
+ const defaults=new Map(diningDefaults.map(row=>[row.id,row]));
+ return rows.map(row=>{
+  const baseline=defaults.get(row.id);
+  return baseline && !row.menu.length && row.images.length ? {...row,menu:baseline.menu} : row;
+ });
+}
 export async function publicDining(){
  try{
   const record=await Promise.race([loadDiningRecord(),new Promise(resolve=>setTimeout(()=>resolve({}),2200))]);
-  return record.published ? validateDining(record.published) : diningDefaults;
+  return record.published ? withTextMenus(validateDining(record.published),record.publishedMenuVersion) : diningDefaults;
  }catch{return diningDefaults;}
 }
 export async function saveDining(rows,revision,publish){
@@ -52,7 +60,7 @@ export async function saveDining(rows,revision,publish){
  return api.runTransaction(db,async tx=>{
   const current=(await tx.get(ref)).data()||{};
   if((current.revision||0)!==revision) throw Error("Another editor saved changes. Reload and try again.");
-  tx.set(ref,{draft:rows,revision:revision+1,changedAt:api.serverTimestamp(),...(publish?{published:rows}:{})},{merge:true});
+  tx.set(ref,{draft:rows,draftMenuVersion:1,revision:revision+1,changedAt:api.serverTimestamp(),...(publish?{published:rows,publishedMenuVersion:1}:{})},{merge:true});
   return revision+1;
  });
 }
