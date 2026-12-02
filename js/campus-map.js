@@ -1,14 +1,22 @@
+import { publicDining,diningAreas } from "./campus-dining-store.js";
 import { walkingRoute } from "./campus-walking.js?v=1";
 import { defaults, defaultLabels } from "./campus-map-defaults.js";
 import { normalizeCampus, mapArtwork, youtubeId, examsWithBaseline } from "./campus-map-config.js";
 
+const diningPending = publicDining();
 const published = await Promise.race([
   import("./campus-map-storage.js").then(api=>api.loadCampusRecord()).then(record=>record.published).catch(()=>null),
   new Promise(resolve=>setTimeout(()=>resolve(null),2500)),
 ]);
 const config = normalizeCampus(published);
+const diningRows = await diningPending;
+const diningPlaces=Object.entries(diningAreas).flatMap(([area,details])=>{
+  const matches=diningRows.filter(row=>row.links.some(link=>link.area===area));
+  return matches.length?[{...details,id:"dining-"+area,cat:"services",group:"facilities",
+    diningArea:area,aliases:matches.flatMap(row=>[row.name,row.keywords])}]:[];
+});
 (() => {
-  const places=config.places || defaults.places;
+  const places=[...(config.places || defaults.places),...diningPlaces];
   const finder=examsWithBaseline(config,defaults.exams);
   const labels=Object.fromEntries(Object.entries(defaultLabels).map(([key,base])=>
     [key,base.map((text,i)=>config.labels?.[key]?.[i] || text)]
@@ -115,6 +123,7 @@ const config = normalizeCampus(published);
     button.className = "campus-pin";
     button.dataset.zone = p.cat;
     if (p.code) button.dataset.code = p.code;
+    if(p.diningArea){button.dataset.dining="";button.textContent="♨";}
     if (p.hall) button.classList.add("campus-hall-pin");
     else if (p.cat !== "central" && p.id === p.cat + "-" + p.code) button.classList.add("campus-building-pin");
     button.style.left = p.x / 15.36 + "%";
@@ -195,6 +204,12 @@ const config = normalizeCampus(published);
       a.textContent = t(item.kind === "video" ? "videoLink" : "mapLink");
       if (links.length > 1) a.textContent += " · " + name(item);
       actions.append(a);
+    }
+    if (selected.diningArea) {
+      const link=document.createElement("a");
+      link.href="campus-dining.html?area="+encodeURIComponent(selected.diningArea);
+      link.textContent=lang()==="ar"?"المطاعم والمرافق في هذه المنطقة":"Dining and facilities in this area";
+      actions.append(link);
     }
     details.append(actions);
   }
@@ -469,4 +484,8 @@ const config = normalizeCampus(published);
   document.addEventListener("icc:languagechange", translate);
   translate();
   resetView();
+  const area=new URLSearchParams(location.search).get("dining");
+  const diningPoint=diningPlaces.find(p=>p.diningArea===area);
+  const place=points.get(new URLSearchParams(location.search).get("place"));
+  if(diningPoint || place) select(diningPoint || place,true);
 })();

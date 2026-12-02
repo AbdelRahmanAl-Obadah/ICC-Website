@@ -27,7 +27,7 @@
      - the current page was never marked in the mobile list
    ========================================================================== */
 
-const NAV_BREAKPOINT = 880;
+const NAV_BREAKPOINT = 1180;
 
 /* --------------------------------------------------------------------------
    Scroll lock

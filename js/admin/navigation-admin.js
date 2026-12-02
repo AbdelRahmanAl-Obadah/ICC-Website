@@ -94,6 +94,10 @@ function writeValues(values) {
       label:{en:"Campus map",ar:"خريطة الحرم"},
     });
   }
+  if (!nav.primary.some(link=>/(^|\/)campus-dining\.html(?:[?#]|$)/.test(link.url))) {
+    nav.primary.push({...newLink(nav.primary.length),id:"campus-dining",url:"campus-dining.html",
+      label:{en:"Dining & facilities",ar:"مطاعم ومرافق"}});
+  }
   render();
 }
 

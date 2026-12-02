@@ -15,7 +15,7 @@
 }
 
 /* ---- Nav collapse (<= 880px) ---------------------------------------------- */
-@media (max-width: 880px) {
+@media (max-width: 1180px) {
   .nav__links { display: none; }
   .nav__actions .lang-switch { display: none; }
   .nav__actions .nav__auth { display: none; }
@@ -28,7 +28,7 @@
    all. Leaving them merely transparent meant a stale `is-open` (e.g. after a
    rotate or a desktop resize) could park an invisible full-screen scrim over
    the page and swallow every click. */
-@media (min-width: 881px) {
+@media (min-width: 1181px) {
   .nav__mobile,
   .nav__scrim { display: none; }
 }
@@ -84,4 +84,16 @@
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@media(min-width:1181px){
+ .nav__inner{gap:14px;max-width:1440px}
+ .nav__links{gap:clamp(10px,1.25vw,22px);min-width:0;overflow-x:auto;padding-block:2px}
+ .nav__link{white-space:nowrap;flex-shrink:0}
+ .nav__actions{flex-shrink:0}
+}
+.nav__mobile-link{font-family:var(--font-body);font-size:1rem;min-height:46px;padding:10px 8px}
+[dir=rtl] .nav__mobile-link{font-family:var(--font-arabic)}
+@media(min-width:480px) and (max-width:1180px){
+ .nav__mobile-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
 }

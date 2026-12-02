@@ -99,15 +99,17 @@ function markCurrent(container) {
  * silently disagree, and the disagreement would only show up on the
  * devices least likely to be used for testing.
  */
-function isCampusLink(href) {
-  try { return new URL(href,window.location.href).pathname.endsWith("/campus-map.html"); }
+function isCampusLink(href,file) {
+  try { return new URL(href,window.location.href).pathname.endsWith("/"+file); }
   catch { return false; }
 }
 
 function renderNav(language) {
   const items = getNavigation("primary");
-  const authorControlsMap = getCms().navigation.primary.some(item=>isCampusLink(item.url));
-  const defaultMap = {url:"campus-map.html",label:{en:"Campus map",ar:"خريطة الحرم"}};
+  const fallback = [
+    {url:"campus-map.html",label:{en:"Campus map",ar:"خريطة الحرم"}},
+    {url:"campus-dining.html",label:{en:"Dining & facilities",ar:"مطاعم ومرافق"}},
+  ].filter(link=>!getCms().navigation.primary.some(item=>isCampusLink(item.url,link.url)));
 
   const targets = [
     { selector: "[data-cms-nav]", className: "nav__link" },
@@ -117,14 +119,14 @@ function renderNav(language) {
   targets.forEach(({ selector, className }) => {
     document.querySelectorAll(selector).forEach((container) => {
       const links = items.map((item) => linkFrom(item, className, language)).filter(Boolean);
-      const existing = container.querySelector("[data-default-campus-map]");
+      const existing = container.querySelectorAll("[data-default-campus-map]");
       if (links.length) {
         container.replaceChildren(...links);
       } else {
-        existing?.remove();
+        existing.forEach(link=>link.remove());
       }
-      if (!authorControlsMap) {
-        const link = linkFrom(defaultMap,className,language);
+      for (const item of fallback) {
+        const link = linkFrom(item,className,language);
         link.dataset.defaultCampusMap = "";
         container.append(link);
       }

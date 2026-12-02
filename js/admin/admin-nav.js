@@ -84,7 +84,10 @@ export function renderAdminNav(profile) {
         ? p.navFor === here && search !== "" && p.navHref.endsWith(search)
         : here === p.page && !deepLinkActive;
       html += linkHTML(href, p.icon, T(p.labelKey), active);
-      if (p.key === "content") html += linkHTML("campus-map.html", "globe", T("nav_campus_map"), here === "campus-map.html");
+      if (p.key === "content") {
+        html += linkHTML("campus-map.html", "globe", T("nav_campus_map"), here === "campus-map.html");
+        html += linkHTML("campus-dining.html", "globe", T("nav_campus_dining"), here === "campus-dining.html");
+      }
     });
   });
 

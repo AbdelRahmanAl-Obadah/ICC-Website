@@ -165,6 +165,7 @@ const translations = {
     // Nav — new pages
     nav_gpa: "GPA Calculator",
     nav_campus_map: "Campus map",
+    nav_campus_dining: "Campus dining",
     nav_admins: "ICC Admins",
     nav_map: "Campus Map",
 
@@ -1558,6 +1559,7 @@ const translations = {
     // Nav — new pages
     nav_gpa: "حاسبة المعدل",
     nav_campus_map: "خريطة الحرم",
+    nav_campus_dining: "مطاعم ومرافق",
     nav_admins: "مشرفو ICC",
     nav_map: "خريطة الحرم الجامعي",
 
