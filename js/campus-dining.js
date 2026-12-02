@@ -24,6 +24,26 @@ function external(url,label){
  link.href=httpsUrl(url);link.target="_blank";link.rel="noopener noreferrer";
  return link;
 }
+function contactLinks(links){
+ const group=el("div",null,"dining-contacts");
+ const seen=new Set();
+ for(const {url} of links){
+  const {hostname,pathname}=new URL(url);
+  const number=hostname==="wa.me" ? pathname.match(/^\/(\d{7,15})\/?$/)?.[1] : null;
+  const instagram=hostname==="instagram.com" || hostname==="www.instagram.com";
+  if((!number&&!instagram)||seen.has(url))continue;
+  seen.add(url);
+  const link=external(url,number?"WhatsApp":"Instagram");
+  link.className="dining-contact";
+  if(number){
+   const digits=el("bdi","+"+number);
+   digits.dir="ltr";
+   link.append(digits);
+  }
+  group.append(link);
+ }
+ return group;
+}
 function menu(row){
  $("diningMenuTitle").textContent=row.name;
  const content=$("diningMenuBody");
@@ -68,6 +88,8 @@ function render(){
   if(!places.length)list.append(el("span",arabic?"غير محدد":"Unlisted"));
   locations.append(list);
   card.append(locations);
+  const contacts=contactLinks(row.links);
+  if(contacts.childElementCount)card.append(contacts);
   if(row.menu.length){
    const actions=el("div",null,"dining-actions");
    const button=el("button",t("menu"),"btn btn--primary");button.type="button";

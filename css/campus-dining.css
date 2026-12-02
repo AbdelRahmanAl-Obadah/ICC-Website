@@ -2,7 +2,10 @@
 .dining-controls label{display:grid;gap:5px;font-weight:650}
 .dining-controls :is(input,select){min-height:46px;width:100%;padding:8px 12px;border:var(--border);border-radius:var(--radius);background:var(--icc-white);color:var(--icc-ink);font:inherit}
 .dining-notice{margin-block:16px 8px;padding:10px 12px;border-inline-start:3px solid var(--icc-blue);background:var(--icc-blue-tint)}
-.dining-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin:14px 0 22px}
+.dining-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:14px;margin:14px 0 22px}
+.dining-card{flex:0 0 calc((100% - 28px) / 3);min-width:0;box-sizing:border-box;text-align:center}
+@media(max-width:960px){.dining-card{flex-basis:calc((100% - 14px) / 2)}}
+@media(max-width:560px){.dining-card{flex-basis:100%}}
 .dining-card{display:grid;align-content:start;gap:8px;padding:18px;background:var(--icc-white);border:var(--border);border-radius:var(--radius);box-shadow:var(--shadow-card)}
 .dining-card small{color:var(--icc-blue-dim);font-weight:700}
 .dining-card h2,.dining-dialog h2{font-size:1.22rem;font-family:inherit;margin:0}
@@ -16,15 +19,18 @@
 .dining-image{display:block;margin-block:12px}.dining-image img{height:auto;width:100%}
 .dining-source{color:var(--icc-blue-dim);text-decoration:underline}
 @media(max-width:520px){.dining-controls{grid-template-columns:1fr}.dining-card{padding:14px}.dining-actions .btn{font-size:.88rem}}
-.dining-card{border-radius:16px;padding:18px;gap:11px;background:linear-gradient(180deg,#f4f9ff,var(--icc-white) 65%);grid-template-rows:auto auto 1fr auto}
+.dining-card{border-radius:16px;padding:18px;gap:11px;background:linear-gradient(180deg,#f4f9ff,var(--icc-white) 65%);display:flex;flex-direction:column}
 .dining-card h2{font-weight:760;color:var(--icc-ink)}
 .dining-card small{font-size:.8rem;color:#365a82}
-.dining-locations{display:flex;gap:10px;align-items:baseline;min-width:0;padding:8px 0;border-block-start:1px solid #deebf8}
+.dining-locations{display:flex;gap:10px;align-items:baseline;justify-content:center;flex-wrap:wrap;min-width:0;padding:8px 0;border-block-start:1px solid #deebf8}
 .dining-location-label{font-size:.8rem;color:#506880}
-.dining-location-list{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.88rem}
+.dining-location-list{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;font-size:.88rem}
 .dining-location-link,.dining-map-link{color:#07559d;text-decoration:underline;text-underline-offset:2px}
 .dining-map-link{font-size:.78rem;color:#42688d}
-.dining-actions{margin-top:0}
+.dining-actions{margin-top:auto}
+.dining-contacts{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;padding:0 0 4px}
+.dining-contact{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 10px;border-radius:8px;background:var(--icc-blue-tint);color:#07559d;font-size:.85rem;font-weight:650;text-decoration:underline;text-underline-offset:2px}
+.dining-contact bdi{font-variant-numeric:tabular-nums}
 .dining-actions .btn{width:100%;justify-content:center;border-radius:9px}
 .dining-dialog{border-radius:16px;padding:16px}
 .menu-group{margin:16px 0}
